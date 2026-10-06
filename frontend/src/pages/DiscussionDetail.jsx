@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
@@ -37,6 +38,7 @@ function ReplyCard({ reply, onVote, currentUserId }) {
 }
 
 export default function DiscussionDetail() {
+  usePageTitle('Discussion')
   const { id } = useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()

@@ -5,6 +5,7 @@ import { chatApi } from '../services/chatApi'
 import { useChatStore } from '../stores/chatStore'
 import { useAuthStore } from '../stores/authStore'
 import { useChatSocket } from '../hooks/useChatSocket'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { Input } from '../components/ui/Input'
 import { Button } from '../components/ui/Button'
 import { Badge } from '../components/ui/Badge'
@@ -65,6 +66,7 @@ function Avatar({ name, size = 'md', online }) {
 export default function Chat() {
   const { user } = useAuthStore()
   const { send, } = useChatSocket()
+  usePageTitle('Messages')
   const qc = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
 

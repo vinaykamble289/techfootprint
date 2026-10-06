@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { adminApi } from '../services/adminApi'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
@@ -29,6 +30,7 @@ const emptyForm = {
 }
 
 export default function ManageFaculty() {
+  usePageTitle('Manage Faculty')
   const qc = useQueryClient()
   const [search, setSearch] = useState('')
   const [filterCollege, setFilterCollege] = useState('')

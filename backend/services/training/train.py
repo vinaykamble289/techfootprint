@@ -15,6 +15,9 @@ Self-implemented:
 """
 
 import os
+# Disable torch compile features to avoid import errors
+os.environ["TORCH_COMPILE_DISABLE"] = "1"
+
 import json
 import time
 import logging
@@ -729,3 +732,8 @@ def run_full_training(
 
     logger.info("All weights saved to %s", ckpt_dir)
     return results
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    run_full_training()

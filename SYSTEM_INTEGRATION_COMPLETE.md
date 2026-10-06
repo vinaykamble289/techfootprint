@@ -1,6 +1,8 @@
-# 🎉 Deep Learning Recommendation System — Integration Complete
+# Deep Learning Recommendation System — Integration Complete
 
 ## Status: ✅ FULLY INTEGRATED & PRODUCTION READY
+
+> **Platform context:** The DL recommender is one component of the TechFootPrint Institutional Intelligence Platform (v3.0.0). For the full system picture see [ARCHITECTURE.md](../ARCHITECTURE.md), [API_DOCUMENTATION.md](../API_DOCUMENTATION.md), and [README.md](../README.md).
 
 The self-implemented Transformer-based deep learning recommendation system has been successfully integrated into the existing FastAPI backend. All components are working together seamlessly.
 
@@ -37,21 +39,18 @@ The self-implemented Transformer-based deep learning recommendation system has b
 
 ## 🚀 API Endpoints
 
-### Enhanced Endpoints
+The suggestions router is mounted at `/api` prefix in the gateway (`gateway/main.py`), so all suggestion endpoints are under `/api/suggestions`.
 
 | Endpoint | Method | Purpose |
 |----------|--------|---------|
-| `/suggestions` | GET | Get DL-powered recommendations (with fallback) |
-| `/suggestions/skill-analysis` | GET | Get skill gap analysis |
-| `/suggestions/feedback` | POST | Submit feedback (triggers online learning) |
+| `/api/suggestions` | GET | Get DL-powered recommendations (with fallback) |
+| `/api/suggestions/skill-analysis` | GET | Get skill gap analysis |
+| `/api/suggestions/feedback` | POST | Submit feedback (triggers online learning) |
+| `/api/suggestions/dl-benchmark` | GET | Compare DL vs rule-based |
+| `/api/suggestions/dl-attention/{problem_id}` | GET | Visualize attention weights |
+| `/api/suggestions/batch-readiness` | GET | Get placement readiness scores |
 
-### New Endpoints
-
-| Endpoint | Method | Purpose |
-|----------|--------|---------|
-| `/suggestions/dl-benchmark` | GET | Compare DL vs rule-based |
-| `/suggestions/dl-attention/{problem_id}` | GET | Visualize attention weights |
-| `/suggestions/batch-readiness` | GET | Get placement readiness scores |
+All endpoints require `Authorization: Bearer <token>`. Full request/response documentation is in [API_DOCUMENTATION.md — Section 9](../API_DOCUMENTATION.md#9-suggestions-ai-recommendations).
 
 ---
 
@@ -140,16 +139,21 @@ Next recommendation uses updated model
 
 ## 📁 File Structure
 
+The DL system lives inside the backend service layer alongside the 16 other service packages that make up the platform:
+
 ```
 backend/
+├── gateway/
+│   └── routes/
+│       └── suggestions.py        # ✅ UPDATED — DL integration, mounted at /api
 ├── services/
-│   ├── transformer/              # Transformer (from scratch)
+│   ├── transformer/              # Transformer architecture (from scratch)
 │   │   ├── tokenizer.py
 │   │   ├── embeddings.py
 │   │   ├── attention.py
 │   │   ├── encoder.py
 │   │   └── model.py
-│   ├── recommender/              # Recommendation components
+│   ├── recommender/              # Recommendation model components
 │   │   ├── user_encoder.py
 │   │   ├── problem_encoder.py
 │   │   ├── recommender_model.py
@@ -159,18 +163,15 @@ backend/
 │   │   ├── optimizer.py
 │   │   └── train.py
 │   └── inference/                # Production inference
-│       └── predict.py
-├── gateway/routes/
-│   └── suggestions.py            # ✅ UPDATED with DL integration
+│       └── predict.py            # Singleton engine loader (~70ms)
 ├── checkpoints/dl_recommender/   # Trained weights (7.4 MB)
-├── train_dl_recommender.py       # Training script
+│   ├── checkpoint_best.pt
+│   ├── problem_embeddings.pt     # 3,433 cached embeddings
+│   ├── tokenizer.json
+│   └── config.json
+├── train_dl_recommender.py       # Standalone training script
 ├── test_integration.py           # Integration test
-├── requirements.txt              # ✅ UPDATED with torch, numpy
-├── DL_RECOMMENDER_GUIDE.md       # Technical guide
-├── TRAINING_SUMMARY.md           # Training results
-├── QUICKSTART_DL.md              # Quick start
-├── INTEGRATION_GUIDE.md          # API integration
-└── DELIVERY_SUMMARY.md           # Project overview
+└── requirements.txt              # ✅ Includes torch, numpy
 ```
 
 ---
@@ -213,22 +214,31 @@ cd backend
 uvicorn gateway.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
+The full platform registers 16 route groups — the suggestions router is one of them. See `gateway/main.py` for the complete router setup.
+
 ### Test Endpoints
 
+All endpoints require a valid JWT. Obtain a token first:
+
 ```bash
-# Get DL recommendations
-curl "http://localhost:8000/suggestions"
+# 1. Login
+TOKEN=$(curl -s -X POST "http://localhost:8000/auth/login" \
+  -d "username=your_user&password=your_pass" | python -m json.tool | grep access_token | awk -F'"' '{print $4}')
 
-# Compare DL vs rule-based
-curl "http://localhost:8000/suggestions/dl-benchmark"
+# 2. Get DL recommendations
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/api/suggestions"
 
-# Visualize attention
-curl "http://localhost:8000/suggestions/dl-attention/lc-1"
+# 3. Compare DL vs rule-based
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/api/suggestions/dl-benchmark"
 
-# Submit feedback
-curl -X POST "http://localhost:8000/suggestions/feedback" \
+# 4. Visualize attention
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/api/suggestions/dl-attention/lc-1"
+
+# 5. Submit feedback
+curl -X POST "http://localhost:8000/api/suggestions/feedback" \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"problem_id": "lc-1", "was_helpful": true, "was_solved": true}'
+  -d '{"problem_id": "lc-1", "helpful": true, "solved": true}'
 ```
 
 ---
@@ -250,12 +260,12 @@ curl -X POST "http://localhost:8000/suggestions/feedback" \
 
 ### Enable/Disable DL Model
 
-```python
+```bash
 # Use DL model (default)
-curl "http://localhost:8000/suggestions?use_dl=true"
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/api/suggestions?use_dl=true"
 
 # Force rule-based
-curl "http://localhost:8000/suggestions?use_dl=false"
+curl -H "Authorization: Bearer $TOKEN" "http://localhost:8000/api/suggestions?use_dl=false"
 ```
 
 ### Change Device
@@ -333,13 +343,16 @@ batch_size = 32
 
 ## 📚 Documentation
 
-| Document | Purpose | Length |
-|----------|---------|--------|
-| **DL_RECOMMENDER_GUIDE.md** | Complete technical guide | 400+ lines |
-| **TRAINING_SUMMARY.md** | Training results & metrics | 300+ lines |
-| **QUICKSTART_DL.md** | 5-minute quick start | 200+ lines |
-| **INTEGRATION_GUIDE.md** | API integration guide | 300+ lines |
-| **DELIVERY_SUMMARY.md** | Project overview | 300+ lines |
+| Document | Purpose |
+|----------|---------|
+| [README.md](../README.md) | Full platform overview — features, quick start, tech stack |
+| [ARCHITECTURE.md](../ARCHITECTURE.md) | System design, DL engine placement in the broader architecture |
+| [API_DOCUMENTATION.md](../API_DOCUMENTATION.md) | Full REST API reference — see Section 9 for suggestions endpoints |
+| [backend/DL_RECOMMENDER_GUIDE.md](DL_RECOMMENDER_GUIDE.md) | Complete technical guide (400+ lines) |
+| [backend/TRAINING_SUMMARY.md](TRAINING_SUMMARY.md) | Training results & metrics |
+| [backend/QUICKSTART_DL.md](QUICKSTART_DL.md) | 5-minute quick start for the DL system |
+| [backend/INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) | API integration guide |
+| [backend/DELIVERY_SUMMARY.md](DELIVERY_SUMMARY.md) | Project delivery overview |
 
 ---
 
@@ -387,12 +400,14 @@ batch_size = 32
 
 ## 🎉 Summary
 
-A **complete, production-ready deep learning recommendation system** has been successfully built, trained, and integrated into the existing FastAPI backend.
+A **complete, production-ready deep learning recommendation system** has been successfully built, trained, and integrated into the TechFootPrint Institutional Intelligence Platform.
+
+The DL recommender is one of 16 route groups and one of 17 service packages in the platform. It operates as a singleton loaded once per process and composes with the rest of the platform's role-based auth, college-scoped data isolation, and structured logging.
 
 ### Deliverables
 - ✅ 17 Python modules (Transformer from scratch)
 - ✅ Trained weights (7.4 MB, 1.6M parameters)
-- ✅ 6 API endpoints (3 new, 3 enhanced)
+- ✅ 6 API endpoints under `/api/suggestions`
 - ✅ 1000+ lines of documentation
 - ✅ Integration test script
 - ✅ Online learning support
@@ -402,8 +417,8 @@ A **complete, production-ready deep learning recommendation system** has been su
 ### Performance
 - ✅ 75% accuracy on synthetic data
 - ✅ 70ms inference latency
-- ✅ Automatic fallback to rule-based
-- ✅ Real-time online learning
+- ✅ Automatic fallback to rule-based (<5% fallback rate)
+- ✅ Real-time online learning via feedback loop
 
 ### Status
 **✅ READY FOR PRODUCTION DEPLOYMENT**

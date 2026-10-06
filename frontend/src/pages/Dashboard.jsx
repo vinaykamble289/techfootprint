@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuthStore } from '../stores/authStore'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { dashboardApi } from '../services/dashboardApi'
 import { suggestionsApi } from '../services/suggestionsApi'
 import KPICard from '../components/ui/KPICard'
@@ -21,6 +22,7 @@ const CHART_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#1
 
 export default function Dashboard() {
   const { user } = useAuthStore()
+  usePageTitle('Dashboard')
 
   const { data: overview, isLoading } = useQuery({
     queryKey: ['student-dashboard'],
@@ -76,22 +78,22 @@ export default function Dashboard() {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">
-            Welcome back, {user?.full_name?.split(' ')[0] || user?.username} 👋
+          <h1 className="page-title">
+            Welcome back, {user?.full_name?.split(' ')[0] ?? user?.username}
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Here's your coding progress at a glance
+          <p className="page-description">
+            Your coding progress at a glance
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <TierBadge tier={tier} />
           <Link
             to="/suggestions"
-            className="flex items-center gap-1.5 text-sm font-medium bg-primary text-white px-3 py-1.5 rounded-lg hover:bg-primary/90 transition-colors"
+            className="inline-flex items-center gap-1.5 text-sm font-medium bg-primary text-white px-3 py-1.5 rounded-lg hover:bg-primary/90 transition-colors shadow-xs"
           >
-            <Lightbulb className="h-4 w-4" />
+            <Lightbulb className="h-4 w-4" aria-hidden />
             AI Suggestions
           </Link>
         </div>
@@ -176,8 +178,9 @@ export default function Dashboard() {
                     </div>
                   </>
                 ) : (
-                  <div className="h-48 flex items-center justify-center text-muted-foreground text-sm">
-                    No problems solved yet
+                  <div className="h-48 flex flex-col items-center justify-center gap-2 text-center px-4">
+                    <p className="text-sm font-medium text-foreground">No problems solved yet</p>
+                    <p className="text-xs text-muted-foreground">Sync a platform to see your difficulty distribution.</p>
                   </div>
                 )}
               </div>
@@ -202,8 +205,9 @@ export default function Dashboard() {
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-48 flex items-center justify-center text-muted-foreground text-sm">
-                    Connect platforms to see data
+                  <div className="h-48 flex flex-col items-center justify-center gap-2 text-center px-4">
+                    <p className="text-sm font-medium text-foreground">No platform data yet</p>
+                    <p className="text-xs text-muted-foreground">Connect a platform and sync to see your breakdown.</p>
                   </div>
                 )}
               </div>
@@ -220,7 +224,10 @@ export default function Dashboard() {
             </div>
             <div className="divide-y divide-border">
               {recentSubs.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-8">No submissions yet</p>
+                <div className="flex flex-col items-center justify-center py-10 gap-1.5 text-center px-4">
+                  <p className="text-sm font-medium text-foreground">No submissions yet</p>
+                  <p className="text-xs text-muted-foreground">Sync your platforms to see recent activity.</p>
+                </div>
               ) : recentSubs.slice(0, 5).map((s, i) => (
                 <div key={i} className="flex items-center justify-between px-5 py-3">
                   <div className="flex items-center gap-3">

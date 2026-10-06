@@ -4,6 +4,8 @@ import { suggestionsApi } from '../services/suggestionsApi'
 import apiClient from '../services/apiClient'
 import KPICard from '../components/ui/KPICard'
 import SkillRadar from '../components/ui/SkillRadar'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { Select } from '../components/ui/Input'
 import {
   Lightbulb, Brain, Target, TrendingUp, Zap, Filter,
   ExternalLink, ChevronRight, BookOpen, Award, RefreshCw,
@@ -27,6 +29,7 @@ export default function Suggestions() {
   const [difficulty, setDifficulty] = useState('all')
   const [platform, setPlatform] = useState('all')
   const [n, setN] = useState(10)
+  usePageTitle('AI Suggestions')
 
   const params = {
     strategy,
@@ -52,22 +55,20 @@ export default function Suggestions() {
       {/* Header */}
       <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
-              <Brain className="h-5 w-5 text-primary" />
-            </div>
-            <h1 className="text-2xl font-bold">AI Problem Suggestions</h1>
-          </div>
-          <p className="text-muted-foreground text-sm">
+          <h1 className="page-title flex items-center gap-2">
+            <Brain className="h-5 w-5 text-primary" aria-hidden />
+            AI Problem Suggestions
+          </h1>
+          <p className="page-description">
             Personalized recommendations powered by your skill profile across all platforms
           </p>
         </div>
         <button
           onClick={() => refetch()}
           disabled={isFetching}
-          className="flex items-center gap-2 text-sm font-medium bg-secondary hover:bg-secondary/80 px-3 py-2 rounded-lg transition-colors"
+          className="inline-flex items-center gap-2 text-sm font-medium bg-secondary hover:bg-secondary/80 px-3 py-2 rounded-lg transition-colors disabled:opacity-50"
         >
-          <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />
+          <RefreshCw className={cn('h-3.5 w-3.5', isFetching && 'animate-spin')} aria-hidden />
           Refresh
         </button>
       </div>
@@ -113,18 +114,19 @@ export default function Suggestions() {
           {/* Filters */}
           <div className="flex flex-wrap gap-3 items-center">
             <div className="flex items-center gap-2">
-              <Filter className="h-4 w-4 text-muted-foreground" />
+              <Filter className="h-4 w-4 text-muted-foreground" aria-hidden />
               <span className="text-sm font-medium">Filters:</span>
             </div>
             <FilterGroup label="Difficulty" options={DIFFICULTIES} value={difficulty} onChange={setDifficulty} />
-            <FilterGroup label="Platform" options={PLATFORMS} value={platform} onChange={setPlatform} />
-            <select
+            <FilterGroup label="Platform"   options={PLATFORMS}    value={platform}   onChange={setPlatform} />
+            <Select
               value={n}
               onChange={e => setN(Number(e.target.value))}
-              className="text-sm bg-secondary border border-border rounded-lg px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary/30"
+              aria-label="Number of suggestions"
+              className="w-36"
             >
               {[5, 10, 15, 20].map(v => <option key={v} value={v}>{v} problems</option>)}
-            </select>
+            </Select>
           </div>
 
           {/* Suggestions list */}

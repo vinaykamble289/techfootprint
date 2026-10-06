@@ -1,314 +1,376 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
 import { Input } from '../components/ui/Input'
-import { Badge } from '../components/ui/Badge'
-import { Code2, Search, Filter, ExternalLink, Calendar, Clock } from 'lucide-react'
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from 'recharts'
+import { Select } from '../components/ui/Input'
+import KPICard from '../components/ui/KPICard'
+import PageHeader from '../components/ui/PageHeader'
+import EmptyState from '../components/ui/EmptyState'
+import { Button } from '../components/ui/Button'
+import { usePageTitle } from '../hooks/usePageTitle'
+import {
+  Code2, Search, ExternalLink, Calendar, CheckCircle2,
+  XCircle, Clock, AlertTriangle, ChevronLeft, ChevronRight,
+} from 'lucide-react'
+import {
+  PieChart, Pie, Cell, ResponsiveContainer, Tooltip,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid,
+} from 'recharts'
 import { submissionsApi } from '../services/api'
+import { cn } from '../utils/cn'
 
-const STATUS_COLORS = {
-  'Accepted': '#10b981',
-  'Wrong Answer': '#ef4444',
-  'Time Limit Exceeded': '#f59e0b',
-  'Runtime Error': '#8b5cf6',
-  'Compilation Error': '#6b7280'
+/* ─── Constants ─────────────────────────────────────────── */
+const STATUS_STYLE = {
+  'Accepted':            { dot: 'bg-emerald-500', badge: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' },
+  'Wrong Answer':        { dot: 'bg-red-500',     badge: 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300' },
+  'Time Limit Exceeded': { dot: 'bg-amber-500',   badge: 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300' },
+  'Runtime Error':       { dot: 'bg-purple-500',  badge: 'bg-purple-50 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300' },
+  'Compilation Error':   { dot: 'bg-slate-400',   badge: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' },
 }
 
-export default function Submissions() {
-  const [searchTerm, setSearchTerm] = useState('')
-  const [platformFilter, setPlatformFilter] = useState('')
-  const [difficultyFilter, setDifficultyFilter] = useState('')
-  const [statusFilter, setStatusFilter] = useState('')
-  const [page, setPage] = useState(1)
+const CHART_COLORS = {
+  'Accepted': '#10b981',
+  'Wrong Answer': '#ef4444',
+  'TLE': '#f59e0b',
+  'Runtime Error': '#8b5cf6',
+  'Compilation Error': '#94a3b8',
+}
 
-  const { data: stats, error: statsError } = useQuery({
+const tooltipStyle = {
+  background: 'hsl(var(--card))',
+  border: '1px solid hsl(var(--border))',
+  borderRadius: '8px',
+  fontSize: '12px',
+}
+
+const PLATFORM_OPTIONS = [
+  { value: '',            label: 'All Platforms' },
+  { value: 'leetcode',    label: 'LeetCode' },
+  { value: 'codeforces',  label: 'Codeforces' },
+  { value: 'codechef',    label: 'CodeChef' },
+  { value: 'hackerrank',  label: 'HackerRank' },
+]
+
+const DIFFICULTY_OPTIONS = [
+  { value: '',       label: 'All Difficulties' },
+  { value: 'easy',   label: 'Easy' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'hard',   label: 'Hard' },
+]
+
+const STATUS_OPTIONS = [
+  { value: '',                     label: 'All Statuses' },
+  { value: 'Accepted',             label: 'Accepted' },
+  { value: 'Wrong Answer',         label: 'Wrong Answer' },
+  { value: 'Time Limit Exceeded',  label: 'TLE' },
+  { value: 'Runtime Error',        label: 'Runtime Error' },
+]
+
+/* ─── Status badge ───────────────────────────────────────── */
+function StatusBadge({ status }) {
+  const style = STATUS_STYLE[status] ?? { badge: 'bg-secondary text-secondary-foreground' }
+  return (
+    <span className={cn('inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-full', style.badge)}>
+      {style.dot && <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', style.dot)} aria-hidden />}
+      {status}
+    </span>
+  )
+}
+
+/* ─── Difficulty badge ───────────────────────────────────── */
+function DiffBadge({ difficulty }) {
+  const map = { easy: 'diff-easy', medium: 'diff-medium', hard: 'diff-hard' }
+  if (!difficulty) return null
+  return (
+    <span className={cn('text-[10px] font-semibold px-1.5 py-0.5 rounded-full capitalize', map[difficulty.toLowerCase()] ?? 'bg-secondary text-secondary-foreground')}>
+      {difficulty}
+    </span>
+  )
+}
+
+/* ─── Main page ──────────────────────────────────────────── */
+const PAGE_SIZE = 20
+
+export default function Submissions() {
+  usePageTitle('Submissions')
+  const [search, setSearch]     = useState('')
+  const [platform, setPlatform] = useState('')
+  const [difficulty, setDifficulty] = useState('')
+  const [status, setStatus]     = useState('')
+  const [page, setPage]         = useState(1)
+
+  const { data: stats } = useQuery({
     queryKey: ['submission-stats'],
     queryFn: () => submissionsApi.getStats(30),
-    retry: 1
+    retry: 1,
   })
 
-  const { data: submissions, isLoading, error } = useQuery({
-    queryKey: ['submissions', searchTerm, platformFilter, difficultyFilter, statusFilter, page],
+  const { data: submissions, isLoading } = useQuery({
+    queryKey: ['submissions', search, platform, difficulty, status, page],
     queryFn: () => submissionsApi.getAll({
-      skip: (page - 1) * 20,
-      limit: 20,
-      ...(searchTerm && { search: searchTerm }),
-      ...(platformFilter && { platform: platformFilter }),
-      ...(difficultyFilter && { difficulty: difficultyFilter }),
-      ...(statusFilter && { status: statusFilter })
+      skip: (page - 1) * PAGE_SIZE,
+      limit: PAGE_SIZE,
+      ...(search     && { search }),
+      ...(platform   && { platform }),
+      ...(difficulty && { difficulty }),
+      ...(status     && { status }),
     }),
-    retry: 1
+    retry: 1,
   })
 
-  const statusData = stats ? [
-    { name: 'Accepted', value: stats.accepted, color: STATUS_COLORS['Accepted'] },
-    { name: 'Wrong Answer', value: stats.wrong_answer, color: STATUS_COLORS['Wrong Answer'] },
-    { name: 'TLE', value: stats.time_limit_exceeded, color: STATUS_COLORS['Time Limit Exceeded'] },
-    { name: 'Runtime Error', value: stats.runtime_error, color: STATUS_COLORS['Runtime Error'] }
-  ] : []
+  const totalPages = submissions?.total ? Math.ceil(submissions.total / PAGE_SIZE) : 1
 
-  const platformData = stats ? Object.entries(stats.by_platform).map(([name, value]) => ({
-    name,
-    submissions: value
-  })) : []
+  /* Chart data */
+  const statusData = stats ? [
+    { name: 'Accepted',       value: stats.accepted,             fill: CHART_COLORS['Accepted'] },
+    { name: 'Wrong Answer',   value: stats.wrong_answer,         fill: CHART_COLORS['Wrong Answer'] },
+    { name: 'TLE',            value: stats.time_limit_exceeded,  fill: CHART_COLORS['TLE'] },
+    { name: 'Runtime Error',  value: stats.runtime_error,        fill: CHART_COLORS['Runtime Error'] },
+  ].filter((d) => d.value > 0) : []
+
+  const platformData = stats
+    ? Object.entries(stats.by_platform ?? {})
+        .map(([name, value]) => ({ name: name.charAt(0).toUpperCase() + name.slice(1), value }))
+        .sort((a, b) => b.value - a.value)
+    : []
+
+  const acceptanceRate = stats?.total_submissions
+    ? Math.round((stats.accepted / stats.total_submissions) * 100)
+    : 0
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold">My Submissions</h1>
-        <p className="text-muted-foreground">Track all your problem submissions across platforms</p>
-      </div>
+    <div className="space-y-6 animate-fade-in">
+      <PageHeader
+        title="Submissions"
+        description="Every problem attempt across all your connected platforms"
+      />
 
-      {/* Stats Overview */}
+      {/* KPIs */}
       {stats && (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Total Submissions</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.total_submissions}</div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Accepted</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-green-600">{stats.accepted}</div>
-              <p className="text-xs text-muted-foreground">
-                {stats.total_submissions > 0 ? Math.round((stats.accepted / stats.total_submissions) * 100) : 0}% acceptance rate
-              </p>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Wrong Answer</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-red-600">{stats.wrong_answer}</div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Time Limit Exceeded</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-orange-600">{stats.time_limit_exceeded}</div>
-            </CardContent>
-          </Card>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <KPICard
+            title="Total Submissions"
+            value={stats.total_submissions ?? 0}
+            icon={Code2}
+            color="blue"
+          />
+          <KPICard
+            title="Accepted"
+            value={stats.accepted ?? 0}
+            subtitle={`${acceptanceRate}% acceptance`}
+            icon={CheckCircle2}
+            color="green"
+          />
+          <KPICard
+            title="Wrong Answer"
+            value={stats.wrong_answer ?? 0}
+            icon={XCircle}
+            color="red"
+          />
+          <KPICard
+            title="Time Limit Exceeded"
+            value={stats.time_limit_exceeded ?? 0}
+            icon={Clock}
+            color="amber"
+          />
         </div>
       )}
 
       {/* Charts */}
-      {stats && (
-        <div className="grid gap-6 md:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Submission Status</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={250}>
+      {stats && statusData.length > 0 && (
+        <div className="grid md:grid-cols-2 gap-5">
+          {/* Status pie */}
+          <div className="bi-section">
+            <div className="bi-section-header">
+              <p className="bi-section-title">Status Breakdown</p>
+            </div>
+            <div className="p-4">
+              <ResponsiveContainer width="100%" height={180}>
                 <PieChart>
                   <Pie
                     data={statusData}
                     cx="50%"
                     cy="50%"
-                    labelLine={false}
-                    label={({ name, value }) => value > 0 ? `${name}: ${value}` : ''}
-                    outerRadius={80}
-                    fill="#8884d8"
+                    innerRadius={48}
+                    outerRadius={72}
+                    paddingAngle={3}
                     dataKey="value"
                   >
-                    {statusData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    {statusData.map((d, i) => (
+                      <Cell key={i} fill={d.fill} />
                     ))}
                   </Pie>
-                  <Tooltip />
+                  <Tooltip contentStyle={tooltipStyle} />
                 </PieChart>
               </ResponsiveContainer>
-            </CardContent>
-          </Card>
+              <div className="flex flex-wrap justify-center gap-3 mt-2">
+                {statusData.map((d) => (
+                  <div key={d.name} className="flex items-center gap-1.5">
+                    <div className="h-2 w-2 rounded-full shrink-0" style={{ background: d.fill }} />
+                    <span className="text-xs text-muted-foreground">
+                      {d.name} <strong className="text-foreground tabular-nums">{d.value}</strong>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>By Platform</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={platformData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <Tooltip />
-                  <Bar dataKey="submissions" fill="#3b82f6" />
+          {/* Platform bar */}
+          <div className="bi-section">
+            <div className="bi-section-header">
+              <p className="bi-section-title">By Platform</p>
+            </div>
+            <div className="p-4">
+              <ResponsiveContainer width="100%" height={200}>
+                <BarChart data={platformData} margin={{ top: 4, right: 4, bottom: 4, left: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} />
+                  <YAxis tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }} allowDecimals={false} />
+                  <Tooltip contentStyle={tooltipStyle} formatter={(v) => [v, 'Submissions']} />
+                  <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
       )}
 
       {/* Filters */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="grid gap-4 md:grid-cols-5">
-            <div className="md:col-span-2 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search problems..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
-              />
-            </div>
-            
-            <select
-              value={platformFilter}
-              onChange={(e) => setPlatformFilter(e.target.value)}
-              className="px-4 py-2 border rounded-lg"
-            >
-              <option value="">All Platforms</option>
-              <option value="leetcode">LeetCode</option>
-              <option value="codeforces">Codeforces</option>
-              <option value="codechef">CodeChef</option>
-              <option value="hackerrank">HackerRank</option>
-            </select>
-            
-            <select
-              value={difficultyFilter}
-              onChange={(e) => setDifficultyFilter(e.target.value)}
-              className="px-4 py-2 border rounded-lg"
-            >
-              <option value="">All Difficulties</option>
-              <option value="easy">Easy</option>
-              <option value="medium">Medium</option>
-              <option value="hard">Hard</option>
-            </select>
-            
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-4 py-2 border rounded-lg"
-            >
-              <option value="">All Status</option>
-              <option value="Accepted">Accepted</option>
-              <option value="Wrong Answer">Wrong Answer</option>
-              <option value="Time Limit Exceeded">TLE</option>
-              <option value="Runtime Error">Runtime Error</option>
-            </select>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" aria-hidden />
+          <Input
+            type="search"
+            placeholder="Search problems…"
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1) }}
+            className="pl-9"
+            aria-label="Search submissions"
+          />
+        </div>
+        <Select value={platform} onChange={(e) => { setPlatform(e.target.value); setPage(1) }} aria-label="Filter by platform">
+          {PLATFORM_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </Select>
+        <Select value={difficulty} onChange={(e) => { setDifficulty(e.target.value); setPage(1) }} aria-label="Filter by difficulty">
+          {DIFFICULTY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </Select>
+        <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} aria-label="Filter by status">
+          {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </Select>
+      </div>
 
-      {/* Submissions List */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Submissions</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-3">
-              {[...Array(5)].map((_, i) => (
-                <div key={i} className="h-20 bg-muted animate-pulse rounded-lg" />
-              ))}
-            </div>
-          ) : submissions?.submissions?.length === 0 ? (
-            <div className="text-center py-12">
-              <Code2 className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
-              <p className="text-muted-foreground">No submissions found</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {submissions?.submissions?.map((submission) => (
-                <div
-                  key={submission.id}
-                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors"
-                >
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
-                      <h4 className="font-medium">{submission.problem_title || submission.problem_id}</h4>
-                      <Badge variant="secondary" className="capitalize">{submission.platform}</Badge>
-                      {submission.difficulty && (
-                        <Badge
-                          variant={
-                            submission.difficulty === 'easy' ? 'success' :
-                            submission.difficulty === 'medium' ? 'warning' : 'destructive'
-                          }
-                        >
-                          {submission.difficulty}
-                        </Badge>
-                      )}
-                    </div>
-                    
-                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3" />
-                        {new Date(submission.submission_time).toLocaleDateString()}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        {new Date(submission.submission_time).toLocaleTimeString()}
-                      </span>
-                      {submission.language && <span>• {submission.language}</span>}
-                      {submission.runtime && <span>• Runtime: {submission.runtime}</span>}
-                      {submission.memory && <span>• Memory: {submission.memory}</span>}
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center gap-3">
-                    <Badge
-                      variant={submission.status === 'Accepted' ? 'success' : 'destructive'}
-                      className="min-w-[120px] justify-center"
-                    >
-                      {submission.status}
-                    </Badge>
-                    
-                    {submission.submission_url && (
-                      <a
-                        href={submission.submission_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline"
-                      >
-                        <ExternalLink className="h-4 w-4" />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          
-          {/* Pagination */}
-          {submissions && submissions.total > 20 && (
-            <div className="flex justify-center gap-2 mt-6">
-              <button
-                onClick={() => setPage(p => Math.max(1, p - 1))}
+      {/* Submissions list */}
+      <div className="bi-section">
+        <div className="bi-section-header">
+          <p className="bi-section-title">
+            {isLoading ? 'Loading…' : `${submissions?.total ?? 0} submissions`}
+          </p>
+        </div>
+
+        {isLoading ? (
+          <div className="divide-y divide-border">
+            {[...Array(5)].map((_, i) => (
+              <div key={i} className="px-5 py-4 space-y-2">
+                <div className="h-4 skeleton rounded w-1/2" />
+                <div className="h-3 skeleton rounded w-1/3" />
+              </div>
+            ))}
+          </div>
+        ) : !submissions?.submissions?.length ? (
+          <EmptyState
+            icon={Code2}
+            title="No submissions found"
+            message="Try adjusting your filters, or sync a platform to pull in your latest submissions."
+          />
+        ) : (
+          <div className="divide-y divide-border">
+            {submissions.submissions.map((s) => (
+              <SubmissionRow key={s.id} submission={s} />
+            ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between px-5 py-3 border-t border-border">
+            <p className="text-xs text-muted-foreground">
+              Page <strong>{page}</strong> of <strong>{totalPages}</strong>
+            </p>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page === 1}
-                className="px-4 py-2 border rounded-lg disabled:opacity-50"
+                aria-label="Previous page"
               >
-                Previous
-              </button>
-              <span className="px-4 py-2">
-                Page {page} of {Math.ceil(submissions.total / 20)}
-              </span>
-              <button
-                onClick={() => setPage(p => p + 1)}
-                disabled={page >= Math.ceil(submissions.total / 20)}
-                className="px-4 py-2 border rounded-lg disabled:opacity-50"
+                <ChevronLeft className="h-3.5 w-3.5" aria-hidden /> Prev
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPage((p) => p + 1)}
+                disabled={page >= totalPages}
+                aria-label="Next page"
               >
-                Next
-              </button>
+                Next <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+              </Button>
             </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/* ─── Submission row ─────────────────────────────────────── */
+function SubmissionRow({ submission: s }) {
+  const date = s.submission_time
+    ? new Date(s.submission_time).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+    : null
+
+  return (
+    <div className="flex items-center gap-4 px-5 py-3.5 hover:bg-secondary/30 transition-colors">
+      {/* Status indicator */}
+      <div className={cn(
+        'h-2 w-2 rounded-full shrink-0 mt-0.5',
+        STATUS_STYLE[s.status]?.dot ?? 'bg-muted-foreground',
+      )} aria-hidden />
+
+      {/* Details */}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <p className="text-sm font-medium truncate">{s.problem_title ?? s.problem_id}</p>
+          <DiffBadge difficulty={s.difficulty} />
+          <span className="text-xs text-muted-foreground capitalize">{s.platform}</span>
+        </div>
+        <div className="flex items-center gap-3 mt-0.5 text-xs text-muted-foreground flex-wrap">
+          {date && (
+            <span className="flex items-center gap-1">
+              <Calendar className="h-3 w-3 shrink-0" aria-hidden />{date}
+            </span>
           )}
-        </CardContent>
-      </Card>
+          {s.language  && <span>{s.language}</span>}
+          {s.runtime   && <span>Runtime: {s.runtime}</span>}
+          {s.memory    && <span>Memory: {s.memory}</span>}
+        </div>
+      </div>
+
+      {/* Status + link */}
+      <div className="flex items-center gap-2 shrink-0">
+        <StatusBadge status={s.status} />
+        {s.submission_url && (
+          <a
+            href={s.submission_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="p-1 rounded hover:text-primary text-muted-foreground transition-colors"
+            aria-label="Open submission"
+          >
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+          </a>
+        )}
+      </div>
     </div>
   )
 }

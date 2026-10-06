@@ -6,6 +6,7 @@ import { Button } from '../components/ui/Button'
 import { ArrowLeft, CheckCircle, XCircle, Clock, Code } from 'lucide-react'
 
 export default function ProblemSubmissions() {
+  usePageTitle('Submissions')
   const { platformId, problemId } = useParams()
   const navigate = useNavigate()
 

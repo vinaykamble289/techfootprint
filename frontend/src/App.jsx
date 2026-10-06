@@ -31,6 +31,11 @@ import Submissions from './pages/Submissions'
 import NewDiscussion from './pages/NewDiscussion'
 import DiscussionDetail from './pages/DiscussionDetail'
 import Suggestions from './pages/Suggestions'
+import IntelligenceDashboard from './pages/IntelligenceDashboard'
+import PlacementMatcher from './pages/PlacementMatcher'
+import GapAnalysis from './pages/GapAnalysis'
+import ManagementChatbot from './pages/ManagementChatbot'
+import GitHubIntelligence from './pages/GitHubIntelligence'
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -125,6 +130,9 @@ function App() {
         <Route path="/discussions/:id" element={<DiscussionDetail />} />
         <Route path="/submissions" element={<Submissions />} />
         <Route path="/chat" element={<Chat />} />
+        <Route path="/intelligence" element={<IntelligenceDashboard />} />
+        <Route path="/placement-matcher" element={<PlacementMatcher />} />
+        <Route path="/github-intelligence" element={<GitHubIntelligence />} />
       </Route>
 
       {/* Faculty Routes */}
@@ -149,6 +157,8 @@ function App() {
         }
       >
         <Route path="/management" element={<ManagementDashboard />} />
+        <Route path="/gap-analysis" element={<GapAnalysis />} />
+        <Route path="/chatbot" element={<ManagementChatbot />} />
       </Route>
 
       {/* Super Admin Routes */}

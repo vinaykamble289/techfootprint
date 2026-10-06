@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { collegeApi } from '../services/collegeApi'
 import { adminApi } from '../services/adminApi'
@@ -23,6 +24,7 @@ const roleColor = {
 const roleLabel = { faculty: 'Faculty', dept_admin: 'Dept. Admin', management: 'Management' }
 
 export default function MyCollege() {
+  usePageTitle('My College')
   const { user } = useAuthStore()
   const qc = useQueryClient()
   const isSuperAdmin = user?.role === 'super_admin'

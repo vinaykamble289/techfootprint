@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { adminApi } from '../services/adminApi'
@@ -219,6 +220,7 @@ function CollegeDetailDrawer({ college, onClose, onManageFaculty }) {
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function ManageColleges() {
+  usePageTitle('Manage Colleges')
   const qc = useQueryClient()
   const navigate = useNavigate()
   const [search, setSearch] = useState('')

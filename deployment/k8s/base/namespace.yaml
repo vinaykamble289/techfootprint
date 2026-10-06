@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: techfootprint
+  labels:
+    name: techfootprint
+    app.kubernetes.io/name: techfootprint
+    app.kubernetes.io/component: namespace

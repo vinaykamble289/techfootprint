@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
@@ -12,6 +13,7 @@ import toast from 'react-hot-toast'
 const SUGGESTED_TAGS = ['arrays', 'strings', 'dynamic-programming', 'graphs', 'trees', 'sorting', 'binary-search', 'recursion', 'greedy', 'math', 'hash-table', 'two-pointers', 'sliding-window', 'backtracking', 'optimization']
 
 export default function NewDiscussion() {
+  usePageTitle('New Discussion')
   const navigate = useNavigate()
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')

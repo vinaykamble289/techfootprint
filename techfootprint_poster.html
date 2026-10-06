@@ -1,0 +1,909 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TechFootPrint — Research Poster</title>
+<style>
+/* === RESET === */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#94a3b8;min-height:100vh;font-family:'Segoe UI',Arial,sans-serif}
+body{display:flex;justify-content:center;align-items:flex-start;padding:20px}
+
+/* === SCALER === */
+#wrapper{/* sized by JS */}
+#scaler{width:1500px;height:1500px;transform-origin:top left}
+
+/* === POSTER CANVAS === */
+.poster{
+  width:1500px;height:1500px;
+  background:#f5f5f0;
+  display:flex;flex-direction:column;
+  font-family:'Segoe UI',Arial,sans-serif;
+  color:#111;overflow:hidden;
+}
+
+/* ── HEADER ── */
+.hdr{
+  background:#0f172a;
+  padding:16px 32px 14px;
+  display:grid;
+  grid-template-columns:auto 1fr auto;
+  gap:24px;
+  align-items:center;
+  flex-shrink:0;
+  border-bottom:4px solid #2563eb;
+}
+.hdr h1{font-size:44px;font-weight:900;color:#fff;letter-spacing:-1px;line-height:1;white-space:nowrap}
+.hdr h1 b{color:#60a5fa}
+.hdr-mid .sub{font-size:12.5px;font-weight:400;color:#94a3b8;line-height:1.4}
+.hdr-mid .auth{font-size:10.5px;color:#475569;margin-top:3px;font-style:italic}
+.hdr-right{display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.hdr-right .blurb{font-size:10px;color:#94a3b8;max-width:340px;text-align:right;line-height:1.5}
+.hdr-right .blurb b{color:#e2e8f0}
+.tags{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.tag{font-size:8.5px;font-weight:600;padding:2px 7px;border-radius:2px;
+     background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);
+     color:#93c5fd;letter-spacing:.3px}
+
+/* ── BODY 3×3 GRID ── */
+.body{
+  flex:1;min-height:0;
+  display:grid;
+  grid-template-columns:350px 1fr 1fr;
+  grid-template-rows:1fr 1fr 1fr;
+}
+
+/* ── PANEL ── */
+.pnl{
+  background:#f5f5f0;
+  border-right:1px solid #d4d0c8;
+  border-bottom:1px solid #d4d0c8;
+  padding:13px 15px 11px;
+  display:flex;flex-direction:column;gap:7px;
+  min-height:0;overflow:hidden;
+}
+.pnl:nth-child(3n){border-right:none}
+.pnl.grey{background:#f0ede8}
+
+/* ── SECTION HEADING ── */
+.sh{
+  display:flex;align-items:center;gap:7px;
+  padding-bottom:5px;flex-shrink:0;
+}
+.sh-num{
+  width:18px;height:18px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:8px;font-weight:700;color:#fff;flex-shrink:0;
+}
+.sh h2{font-size:12px;font-weight:700;letter-spacing:-.2px}
+.sh .lbl{
+  font-size:8px;font-weight:600;padding:1px 5px;border-radius:2px;
+  margin-left:auto;flex-shrink:0;
+}
+
+/* colour themes per section */
+.c-blue .sh-num{background:#1d4ed8}
+.c-blue .sh h2{color:#1e3a8a}
+.c-blue .sh .lbl{background:#dbeafe;color:#1d4ed8}
+.c-blue .sh{border-bottom:1.5px solid #bfdbfe}
+
+.c-slate .sh-num{background:#475569}
+.c-slate .sh h2{color:#1e293b}
+.c-slate .sh .lbl{background:#e2e8f0;color:#475569}
+.c-slate .sh{border-bottom:1.5px solid #cbd5e1}
+
+.c-teal .sh-num{background:#0891b2}
+.c-teal .sh h2{color:#164e63}
+.c-teal .sh .lbl{background:#cffafe;color:#0891b2}
+.c-teal .sh{border-bottom:1.5px solid #a5f3fc}
+
+.c-green .sh-num{background:#16a34a}
+.c-green .sh h2{color:#14532d}
+.c-green .sh .lbl{background:#dcfce7;color:#16a34a}
+.c-green .sh{border-bottom:1.5px solid #86efac}
+
+.c-amber .sh-num{background:#d97706}
+.c-amber .sh h2{color:#78350f}
+.c-amber .sh .lbl{background:#fef3c7;color:#d97706}
+.c-amber .sh{border-bottom:1.5px solid #fde68a}
+
+.c-rose .sh-num{background:#e11d48}
+.c-rose .sh h2{color:#881337}
+.c-rose .sh .lbl{background:#ffe4e6;color:#e11d48}
+.c-rose .sh{border-bottom:1.5px solid #fecdd3}
+
+/* ── TEXT ── */
+.pnl p{font-size:9px;line-height:1.55;color:#3d3d35}
+.pnl ul{list-style:none;display:flex;flex-direction:column;gap:3px}
+.pnl ul li{font-size:9px;line-height:1.5;color:#3d3d35;
+           padding-left:11px;position:relative}
+.pnl ul li::before{content:'–';position:absolute;left:0;color:#aaa}
+.hi{font-weight:600;color:#111}
+
+/* ── CALLOUT ── */
+.box{
+  border-radius:3px;padding:6px 9px;
+  font-size:9px;line-height:1.5;flex-shrink:0;
+}
+.box-blue {background:#eff6ff;border-left:3px solid #2563eb;color:#1e3a8a}
+.box-green{background:#f0fdf4;border-left:3px solid #16a34a;color:#14532d}
+.box-amber{background:#fffbeb;border-left:3px solid #d97706;color:#78350f}
+.box-rose {background:#fff1f2;border-left:3px solid #e11d48;color:#881337}
+.box-slate{background:#f8fafc;border-left:3px solid #64748b;color:#334155}
+
+/* ── METRIC CARDS ── */
+.mcards{display:grid;gap:4px}
+.mcards-2{grid-template-columns:1fr 1fr}
+.mcards-3{grid-template-columns:1fr 1fr 1fr}
+.mcards-4{grid-template-columns:1fr 1fr 1fr 1fr}
+.mc{background:#fff;border:1px solid #e5e0d8;border-radius:4px;padding:6px 8px}
+.mc .v{font-size:19px;font-weight:800;line-height:1;letter-spacing:-.5px;color:#1d4ed8}
+.mc .v.t{color:#0891b2}.mc .v.g{color:#16a34a}.mc .v.a{color:#d97706}.mc .v.r{color:#e11d48}
+.mc .l{font-size:7.5px;color:#78716c;margin-top:1px;line-height:1.3}
+
+/* ── CODE / FORMULA ── */
+.code{
+  background:#1e293b;border-radius:3px;
+  padding:6px 9px;font-family:monospace;
+  font-size:8px;color:#e2e8f0;line-height:1.7;flex-shrink:0;
+}
+.code .cm{color:#475569}.code .kw{color:#7dd3fc}
+.code .vl{color:#86efac}.code .op{color:#fde68a}
+
+/* ── ARCH STACK (HTML) ── */
+.arch{display:flex;flex-direction:column;gap:3px;flex:1;min-height:0;overflow:hidden}
+.albl{font-size:7px;font-weight:600;text-transform:uppercase;
+      letter-spacing:.5px;color:#aaa;flex-shrink:0;text-align:center}
+.arow{display:flex;gap:0;align-items:center;flex-shrink:0}
+.aside{font-size:7px;font-weight:600;text-transform:uppercase;
+       color:#aaa;letter-spacing:.4px;width:34px;flex-shrink:0;
+       text-align:right;padding-right:5px;line-height:1.3}
+.abar{flex:1;border-radius:3px;padding:5px 9px;border:1.5px solid}
+.abar.react{background:#dbeafe;border-color:#3b82f6}
+.abar.react .n{font-size:9px;font-weight:700;color:#1d4ed8}
+.abar.react .d{font-size:7px;color:#3b82f6;margin-top:1px}
+.abar.gw{background:#0f172a;border-color:#3b82f6}
+.abar.gw .n{font-size:9px;font-weight:700;color:#60a5fa}
+.abar.gw .d{font-size:7px;color:#93c5fd;margin-top:1px}
+.abar.ai{background:#ecfeff;border-color:#0891b2}
+.abar.ai .n{font-size:9px;font-weight:700;color:#0e7490}
+.abar.ai .d{font-size:7px;color:#155e75;margin-top:1px}
+.asplit{display:grid;grid-template-columns:55fr 45fr;gap:3px;flex-shrink:0}
+.ab{border-radius:3px;padding:5px 8px;border:1.5px solid}
+.ab.svc{background:#f0fdf4;border-color:#22c55e}
+.ab.svc .n{font-size:8.5px;font-weight:700;color:#15803d}
+.ab.svc .d{font-size:7px;color:#166534;margin-top:2px;line-height:1.5}
+.ab.dl{background:#fffbeb;border-color:#d97706}
+.ab.dl .n{font-size:8.5px;font-weight:700;color:#b45309}
+.ab.dl .d{font-size:7px;color:#78350f;margin-top:2px;line-height:1.5}
+.aroles{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;flex-shrink:0}
+.arole{border-radius:3px;padding:2px 3px;text-align:center;
+       font-size:7.5px;font-weight:700;border:1px solid}
+.adata{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;flex-shrink:0}
+.adb{border-radius:3px;padding:4px 5px;text-align:center;
+     font-size:7.5px;font-weight:700;border:1.5px solid}
+.aloop{background:#fff1f2;border:1px solid #fca5a5;border-radius:3px;
+       padding:3px 8px;font-size:7.5px;font-weight:600;
+       color:#be123c;text-align:center;flex-shrink:0}
+.arr{font-size:8px;color:#aaa;text-align:center;line-height:1;flex-shrink:0}
+
+/* ── TRANSFORMER COLS ── */
+.tf{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:4px;flex:1;min-height:0}
+.tfc{display:flex;flex-direction:column;border-radius:4px;border:1.5px solid;overflow:hidden;min-height:0}
+.tfc.pe{border-color:#0891b2;background:#f0fdff}
+.tfc.ue{border-color:#16a34a;background:#f0fdf4}
+.tfc.rm{border-color:#d97706;background:#fefce8}
+.tfc-h{font-size:8px;font-weight:700;padding:4px 8px;text-align:center;letter-spacing:.3px;flex-shrink:0}
+.tfc.pe .tfc-h{background:#0891b2;color:#fff}
+.tfc.ue .tfc-h{background:#16a34a;color:#fff}
+.tfc.rm .tfc-h{background:#d97706;color:#fff}
+.tfc-b{flex:1;padding:5px 6px;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.tb{border-radius:3px;padding:4px 6px;font-size:7px;line-height:1.45;border:1px solid;flex-shrink:0}
+.tb.lb{background:#e0f2fe;border-color:#7dd3fc;color:#0c4a6e}
+.tb.db{background:#0f172a;border-color:#38bdf8;color:#bae6fd}
+.tb.ob{background:#0891b2;border-color:#0891b2;color:#fff;text-align:center}
+.tb.lg{background:#dcfce7;border-color:#86efac;color:#14532d}
+.tb.dg{background:#14532d;border-color:#22c55e;color:#bbf7d0}
+.tb.og{background:#16a34a;border-color:#16a34a;color:#fff;text-align:center}
+.tb.la{background:#fef9c3;border-color:#fde047;color:#78350f}
+.tb.da{background:#1c1917;border-color:#d97706;color:#fde68a}
+.tb.oa{background:#d97706;border-color:#d97706;color:#fff;text-align:center}
+.tb.lv{background:#ede9fe;border-color:#a78bfa;color:#4c1d95;text-align:center}
+.ta{font-size:8px;color:#aaa;text-align:center;line-height:1;flex-shrink:0}
+
+/* ── TRAINING STAGES ── */
+.stg{border-radius:4px;overflow:hidden;border:1.5px solid;flex-shrink:0}
+.stg.s1{border-color:#16a34a}.stg.s2{border-color:#d97706}
+.stg-h{padding:4px 10px;font-size:8.5px;font-weight:700}
+.stg.s1 .stg-h{background:#16a34a;color:#fff}
+.stg.s2 .stg-h{background:#d97706;color:#fff}
+.stg-b{padding:7px 9px;display:flex;flex-direction:column;gap:5px}
+
+/* ── BAR CHART (SVG) ── */
+/* purely SVG, no extra css needed */
+
+/* ── CHIPS ── */
+.chips{display:flex;flex-wrap:wrap;gap:3px;flex-shrink:0}
+.chip{font-size:7.5px;font-weight:600;padding:2px 6px;border-radius:2px;border:1px solid}
+.chip.b{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+.chip.g{background:#f0fdf4;border-color:#bbf7d0;color:#16a34a}
+.chip.t{background:#ecfeff;border-color:#a5f3fc;color:#0891b2}
+.chip.a{background:#fffbeb;border-color:#fde68a;color:#d97706}
+.chip.r{background:#fff1f2;border-color:#fecdd3;color:#e11d48}
+.chip.s{background:#f8fafc;border-color:#cbd5e1;color:#475569}
+
+/* ── FUTURE LIST ── */
+.flist{display:flex;flex-direction:column;gap:4px;flex:1}
+.fitem{display:flex;gap:6px;align-items:flex-start}
+.fnum{flex-shrink:0;width:15px;height:15px;border-radius:50%;
+      background:#1e293b;color:#fff;font-size:7px;font-weight:700;
+      display:flex;align-items:center;justify-content:center;margin-top:1px}
+.fitem span{font-size:9px;line-height:1.5;color:#3d3d35}
+
+/* ── FOOTER ── */
+.ftr{
+  flex-shrink:0;background:#0f172a;
+  border-top:2px solid #1d4ed8;
+  display:grid;grid-template-columns:repeat(6,1fr) 54px;
+  height:80px;
+}
+.fc{padding:6px 11px;border-right:1px solid #1e293b;
+    display:flex;flex-direction:column;gap:2px}
+.fc:last-child{border-right:none;align-items:center;justify-content:center}
+.fc h3{font-size:8.5px;font-weight:700;color:#60a5fa;margin-bottom:2px}
+.fc li{list-style:none;font-size:7.5px;color:#475569;line-height:1.5}
+
+svg{display:block;overflow:visible}
+</style>
+</head>
+<body>
+<div id="wrapper"><div id="scaler">
+<div class="poster">
+
+<!-- ════════════════════════ HEADER ════════════════════════ -->
+<header class="hdr">
+  <div>
+    <h1>Tech<b>Foot</b>Print</h1>
+  </div>
+  <div class="hdr-mid">
+    <div class="sub">AI-Powered Multi-Tenant Institutional Intelligence Platform for Competitive Programming Analytics &amp; Placement Readiness</div>
+    <div class="auth">Final Year Research Project &nbsp;·&nbsp; Computer Science &amp; Engineering &nbsp;·&nbsp; 2024–25</div>
+  </div>
+  <div class="hdr-right">
+    <div class="blurb"><b>Six platforms. One profile. Five AI engines.</b><br>
+    Aggregates LeetCode, Codeforces, CodeChef, HackerRank, GeeksforGeeks &amp; GitHub into a unified employability intelligence layer for students, faculty and management.</div>
+    <div class="tags">
+      <span class="tag">Transformer · 1.6M params</span>
+      <span class="tag">Online Learning · 70 ms CPU</span>
+      <span class="tag">Multi-Tenant RBAC · 5 roles</span>
+      <span class="tag">RAG Chatbot · JD Matching</span>
+    </div>
+  </div>
+</header>
+
+<!-- ════════════════════════ BODY ════════════════════════ -->
+<div class="body">
+
+<!-- ─── R1C1 · Problem Statement ─────────────────────── -->
+<div class="pnl c-rose">
+  <div class="sh">
+    <div class="sh-num">1</div>
+    <h2>Problem Statement</h2>
+    <span class="lbl">Motivation</span>
+  </div>
+
+  <p>Students solve problems across 6 independent platforms. No single system unifies this activity into a coherent skill profile that students, faculty, or management can act on.</p>
+
+  <!-- Platform → ? → Institution diagram -->
+  <svg viewBox="0 0 310 148" style="flex-shrink:0;width:100%;max-height:148px">
+    <defs>
+      <marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1.5L7 4L0 6.5z" fill="#e11d48"/>
+      </marker>
+      <marker id="ab" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M0 1.5L7 4L0 6.5z" fill="#1d4ed8"/>
+      </marker>
+    </defs>
+    <g font-family="Segoe UI,Arial,sans-serif" font-size="8" font-weight="600" text-anchor="middle">
+      <rect x="0" y="2"   width="70" height="17" rx="3" fill="#ffe4e6" stroke="#fda4af" stroke-width="1"/>
+      <rect x="0" y="24"  width="70" height="17" rx="3" fill="#ffe4e6" stroke="#fda4af" stroke-width="1"/>
+      <rect x="0" y="46"  width="70" height="17" rx="3" fill="#ffe4e6" stroke="#fda4af" stroke-width="1"/>
+      <rect x="0" y="68"  width="70" height="17" rx="3" fill="#ffe4e6" stroke="#fda4af" stroke-width="1"/>
+      <rect x="0" y="90"  width="70" height="17" rx="3" fill="#ffe4e6" stroke="#fda4af" stroke-width="1"/>
+      <rect x="0" y="112" width="70" height="17" rx="3" fill="#ffe4e6" stroke="#fda4af" stroke-width="1"/>
+      <text x="35" y="14"  fill="#9f1239">LeetCode</text>
+      <text x="35" y="36"  fill="#9f1239">Codeforces</text>
+      <text x="35" y="58"  fill="#9f1239">CodeChef</text>
+      <text x="35" y="80"  fill="#9f1239">HackerRank</text>
+      <text x="35" y="102" fill="#9f1239">GeeksforGeeks</text>
+      <text x="35" y="124" fill="#9f1239">GitHub</text>
+    </g>
+    <g stroke="#e11d48" stroke-width="1" stroke-dasharray="3 3" fill="none" marker-end="url(#ar)">
+      <line x1="72" y1="10"  x2="126" y2="64"/>
+      <line x1="72" y1="32"  x2="129" y2="70"/>
+      <line x1="72" y1="54"  x2="130" y2="75"/>
+      <line x1="72" y1="76"  x2="130" y2="80"/>
+      <line x1="72" y1="98"  x2="129" y2="86"/>
+      <line x1="72" y1="120" x2="126" y2="92"/>
+    </g>
+    <circle cx="148" cy="78" r="24" fill="#fff1f2" stroke="#e11d48" stroke-width="1.5"/>
+    <text x="148" y="86" text-anchor="middle" font-size="26" font-weight="900" fill="#e11d48" font-family="Segoe UI,Arial,sans-serif">?</text>
+    <line x1="174" y1="78" x2="202" y2="78" stroke="#1d4ed8" stroke-width="1.5" marker-end="url(#ab)"/>
+    <g transform="translate(206,52)" font-family="Segoe UI,Arial,sans-serif">
+      <rect x="0" y="26" width="50" height="40" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+      <polygon points="25,2 50,26 0,26" fill="#1d4ed8"/>
+      <rect x="6"  y="34" width="9" height="9" fill="#bfdbfe"/>
+      <rect x="35" y="34" width="9" height="9" fill="#bfdbfe"/>
+      <rect x="6"  y="47" width="9" height="9" fill="#bfdbfe"/>
+      <rect x="35" y="47" width="9" height="9" fill="#bfdbfe"/>
+      <rect x="18" y="54" width="14" height="12" fill="#1d4ed8"/>
+      <text x="25" y="81" text-anchor="middle" font-size="7" font-weight="700" fill="#1d4ed8">Institution</text>
+    </g>
+    <text x="148" y="116" text-anchor="middle" font-size="7.5" fill="#e11d48" font-weight="600" font-family="Segoe UI,Arial,sans-serif">No unified employment signal</text>
+  </svg>
+
+  <ul>
+    <li>No single transcript across 6 coding platforms</li>
+    <li>Faculty have no real-time student or batch-level view</li>
+    <li>Management cannot quantify <span class="hi">placement readiness</span></li>
+    <li>No personalised guidance on what to study next</li>
+  </ul>
+</div>
+
+<!-- ─── R1C2 · System Architecture ──────────────────── -->
+<div class="pnl grey c-blue">
+  <div class="sh">
+    <div class="sh-num">2</div>
+    <h2>System Architecture</h2>
+    <span class="lbl">Design</span>
+  </div>
+
+  <div class="arch">
+    <!-- Roles -->
+    <div class="albl">User Roles</div>
+    <div class="aroles">
+      <div class="arole" style="background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8">Student</div>
+      <div class="arole" style="background:#f0fdf4;border-color:#bbf7d0;color:#16a34a">Faculty</div>
+      <div class="arole" style="background:#fffbeb;border-color:#fde68a;color:#d97706">Dept Admin</div>
+      <div class="arole" style="background:#fff1f2;border-color:#fecdd3;color:#e11d48">Management</div>
+      <div class="arole" style="background:#f8fafc;border-color:#cbd5e1;color:#475569">Super Admin</div>
+    </div>
+    <div class="arr">↓ &nbsp; HTTP / REST &nbsp;·&nbsp; Bearer JWT</div>
+
+    <!-- React -->
+    <div class="arow">
+      <div class="aside">UI</div>
+      <div class="abar react">
+        <div class="n">React 18 + Vite SPA</div>
+        <div class="d">Zustand · TanStack Query v5 · React Router v6 · Recharts · 27 pages · role-based guards</div>
+      </div>
+    </div>
+    <div class="arr">↓</div>
+
+    <!-- Gateway -->
+    <div class="arow">
+      <div class="aside">Gateway</div>
+      <div class="abar gw">
+        <div class="n">API Gateway — FastAPI v3.0.0 · Port 8000</div>
+        <div class="d">CORS → SecurityHeaders → RequestLogging → RequestID · 16 routers · Pydantic · JWT · RBAC</div>
+      </div>
+    </div>
+    <div class="arr">↓ &nbsp; SQLAlchemy ORM</div>
+
+    <!-- Service + DL -->
+    <div class="asplit">
+      <div class="ab svc">
+        <div class="n">Service Layer · 17 Packages</div>
+        <div class="d">auth · platform · analytics · portfolio · mentoring · management · admin · intelligence · transformer · recommender · inference · chat · faculty · college</div>
+      </div>
+      <div class="ab dl">
+        <div class="n">DL Engine (Singleton)</div>
+        <div class="d">PyTorch 2.2.1 · 1.6M params · 7.4 MB · 3,433 embeddings · ~70 ms · online learning</div>
+      </div>
+    </div>
+
+    <!-- AI engines -->
+    <div class="arow">
+      <div class="aside">AI</div>
+      <div class="abar ai">
+        <div class="n">5 Intelligence Engines</div>
+        <div class="d">Student Intel · GitHub Analyzer · Placement Matcher · Gap Analysis · RAG Chatbot</div>
+      </div>
+    </div>
+    <div class="arr">↓ &nbsp; persistence</div>
+
+    <!-- Data stores -->
+    <div class="adata">
+      <div class="adb" style="background:#eff6ff;border-color:#93c5fd;color:#1d4ed8">PostgreSQL 15<br><span style="font-size:6.5px;font-weight:400">12 migrations</span></div>
+      <div class="adb" style="background:#ecfeff;border-color:#67e8f9;color:#0891b2">Redis 7<br><span style="font-size:6.5px;font-weight:400">cache + queue</span></div>
+      <div class="adb" style="background:#fff1f2;border-color:#fca5a5;color:#e11d48">RabbitMQ<br><span style="font-size:6.5px;font-weight:400">broker</span></div>
+      <div class="adb" style="background:#f0fdf4;border-color:#86efac;color:#16a34a">Celery + Beat<br><span style="font-size:6.5px;font-weight:400">async + schedule</span></div>
+    </div>
+
+    <div class="aloop">↺ &nbsp;Online feedback → 1 gradient step → in-memory update → real-time personalisation</div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px;flex-shrink:0">
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:3px;padding:3px 6px;font-size:7.5px;color:#64748b;text-align:center;font-weight:600">Docker + Dockerfile.prod</div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:3px;padding:3px 6px;font-size:7.5px;color:#64748b;text-align:center;font-weight:600">GitHub Actions CI/CD</div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── R1C3 · Key Numbers ─────────────────────────── -->
+<div class="pnl c-teal">
+  <div class="sh">
+    <div class="sh-num">3</div>
+    <h2>Key Numbers</h2>
+    <span class="lbl">At a Glance</span>
+  </div>
+
+  <div class="mcards mcards-2">
+    <div class="mc"><div class="v">6</div><div class="l">Platforms integrated<br>(LC · CF · CC · HR · GfG · GH)</div></div>
+    <div class="mc"><div class="v t">5</div><div class="l">AI intelligence engines</div></div>
+    <div class="mc"><div class="v g">1.6M</div><div class="l">Transformer parameters</div></div>
+    <div class="mc"><div class="v a">~70 ms</div><div class="l">CPU inference latency</div></div>
+    <div class="mc"><div class="v">3,433</div><div class="l">Cached problem embeddings</div></div>
+    <div class="mc"><div class="v t">7.4 MB</div><div class="l">Total model weight on disk</div></div>
+    <div class="mc"><div class="v g">75%</div><div class="l">DL solve accuracy (synthetic)</div></div>
+    <div class="mc"><div class="v a">75.5%</div><div class="l">NDCG@10 ranking quality</div></div>
+    <div class="mc"><div class="v">&lt;5%</div><div class="l">DL fallback to rule-based</div></div>
+    <div class="mc"><div class="v t">99.2%</div><div class="l">Pre-training cluster purity</div></div>
+    <div class="mc"><div class="v g">27</div><div class="l">Frontend pages (React SPA)</div></div>
+    <div class="mc"><div class="v a">45 min</div><div class="l">Total CPU training time</div></div>
+  </div>
+
+  <div class="box box-blue" style="margin-top:2px">
+    <b>DL vs. Rule-based:</b> 75% vs 65% accuracy — Transformer adds +10 pp. Throughput: 2,156 recommendations/sec.
+  </div>
+  <div class="box box-amber">
+    <b>Note:</b> Training on synthetic data (12K interactions, 300 simulated users). Real-world deployment validation is the immediate next step.
+  </div>
+</div>
+
+<!-- ─── R2C1 · Transformer Architecture ──────────── -->
+<div class="pnl grey c-blue">
+  <div class="sh">
+    <div class="sh-num">4</div>
+    <h2>Transformer Recommender Architecture</h2>
+    <span class="lbl">Deep Learning</span>
+  </div>
+
+  <div class="tf">
+    <!-- Problem Encoder -->
+    <div class="tfc pe">
+      <div class="tfc-h">Problem Encoder</div>
+      <div class="tfc-b">
+        <div class="tb lb"><b>Input:</b> title · tags · difficulty<br>BPE tokeniser · vocab=2,329<br>[CLS] special token</div>
+        <div class="ta">↓</div>
+        <div class="tb lb">Token Emb (128d)<br>+ Sinusoidal PosEnc<br>+ Tag Emb → [CLS]</div>
+        <div class="ta">↓</div>
+        <div class="tb db"><b>3× Transformer Layer</b><br>Multi-Head Attn h=4, d_k=32<br>FFN d_ff=512 · GELU<br>Pre-LN · Residuals · Drop=0.1</div>
+        <div class="ta">↓</div>
+        <div class="tb ob"><b>[CLS] → MLP → 64-dim</b><br>p ∈ ℝ⁶⁴ · L2-norm<br>3,433 pre-cached embeddings</div>
+      </div>
+    </div>
+
+    <!-- User Encoder -->
+    <div class="tfc ue">
+      <div class="tfc-h">User Encoder</div>
+      <div class="tfc-b">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:3px">
+          <div class="tb lg"><b>Sequential</b><br>Transformer<br>history ≤32<br>2× enc layers</div>
+          <div class="tb lg"><b>Skill Profile</b><br>MLP Encoder<br>44-dim vec<br>topics+streak</div>
+        </div>
+        <div class="ta">↓ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ↓</div>
+        <div class="tb dg"><b>Gated Fusion</b><br>g = σ(W·[seq ; skill])<br>u = g⊙seq + (1−g)⊙skill<br>gate≈1 → trust history<br>gate≈0 → trust stats</div>
+        <div class="ta">↓</div>
+        <div class="tb og"><b>u ∈ ℝ⁶⁴ · L2-normalised</b></div>
+        <div class="tb lg" style="font-size:6.5px">Adaptive per dimension: sequential captures temporal skill progression; skill MLP captures aggregate expertise.</div>
+      </div>
+    </div>
+
+    <!-- Recommendation Model -->
+    <div class="tfc rm">
+      <div class="tfc-h">Recommendation Model</div>
+      <div class="tfc-b">
+        <div class="tb la"><b>4-Way Interaction Layer</b><br>concat(u,p) · u⊙p · |u−p| · cos(u,p)<br>→ interaction ∈ ℝ²⁵⁷</div>
+        <div class="ta">↓</div>
+        <div class="tb da"><b>3× Residual MLP (d=256)</b><br>Linear → GELU → Dropout → Linear<br>LayerNorm(x + F(x))</div>
+        <div class="ta">↓</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px">
+          <div class="tb la" style="text-align:center"><b>P(solve)</b><br>sigmoid<br>w=0.4</div>
+          <div class="tb la" style="text-align:center"><b>P(helpful)</b><br>sigmoid<br>w=0.3</div>
+          <div class="tb la" style="text-align:center"><b>P(diff)</b><br>softmax<br>3-cls w=0.3</div>
+        </div>
+        <div class="ta">↓</div>
+        <div class="tb lv" style="font-size:7px"><b>L = 0.4·L_solve + 0.3·L_helpful + 0.3·L_diff</b></div>
+        <div class="tb oa" style="font-size:6.5px">Multi-task → richer gradients → better generalisation</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chips" style="margin-top:3px">
+    <span class="chip b">Balanced (default)</span>
+    <span class="chip g">Exploit</span>
+    <span class="chip t">Explore</span>
+    <span class="chip a">UCB1: score+c·√(logN/n_i)</span>
+    <span class="chip r">ε-greedy ε=0.15</span>
+  </div>
+</div>
+
+<!-- ─── R2C2 · Training Pipeline ─────────────────── -->
+<div class="pnl c-green">
+  <div class="sh">
+    <div class="sh-num">5</div>
+    <h2>Training Pipeline</h2>
+    <span class="lbl">2-Stage</span>
+  </div>
+
+  <!-- Stage 1 -->
+  <div class="stg s1">
+    <div class="stg-h">Stage 1 — Contrastive Pre-training &nbsp;(15 epochs · ~15 min CPU)</div>
+    <div class="stg-b">
+      <div class="code">
+        <span class="cm">// InfoNCE loss (NT-Xent),  temperature τ = 0.2</span><br>
+        <span class="kw">L</span> = −log( exp(sim(<span class="kw">z_i</span>,<span class="vl">z_j</span>)/τ) / Σ_k exp(sim(<span class="kw">z_i</span>,z_k)/τ) )
+      </div>
+      <!-- Topic cluster bubbles -->
+      <svg viewBox="0 0 270 48" style="width:100%;max-height:48px;flex-shrink:0">
+        <g font-family="Segoe UI,Arial,sans-serif" font-size="6.5" font-weight="700" text-anchor="middle">
+          <circle cx="20"  cy="24" r="17" fill="#bbf7d0" stroke="#16a34a" stroke-width="1"/>
+          <circle cx="58"  cy="16" r="13" fill="#86efac" stroke="#16a34a" stroke-width="1"/>
+          <circle cx="94"  cy="28" r="16" fill="#6ee7b7" stroke="#16a34a" stroke-width="1"/>
+          <circle cx="128" cy="14" r="12" fill="#34d399" stroke="#16a34a" stroke-width="1"/>
+          <circle cx="159" cy="27" r="14" fill="#10b981" stroke="#059669" stroke-width="1"/>
+          <circle cx="194" cy="13" r="15" fill="#059669" stroke="#059669" stroke-width="1"/>
+          <circle cx="230" cy="25" r="12" fill="#047857" stroke="#047857" stroke-width="1"/>
+          <text x="20"  y="27" fill="#fff">Array</text>
+          <text x="58"  y="19" fill="#fff">DP</text>
+          <text x="94"  y="31" fill="#fff">Graph</text>
+          <text x="128" y="17" fill="#fff">Tree</text>
+          <text x="159" y="30" fill="#fff">Hash</text>
+          <text x="194" y="16" fill="#fff">String</text>
+          <text x="230" y="28" fill="#fff">Math</text>
+        </g>
+        <text x="135" y="46" text-anchor="middle" font-size="7" fill="#16a34a" font-family="Segoe UI,Arial,sans-serif">11 topic clusters · 99.2% cluster purity · 3,433 problems · Best val loss: 2.70 @ epoch 8</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Stage 2 -->
+  <div class="stg s2" style="flex:1">
+    <div class="stg-h">Stage 2 — Multi-Task Fine-tuning &nbsp;(30 epochs · ~30 min CPU)</div>
+    <div class="stg-b" style="flex:1">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;flex-shrink:0">
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:3px;padding:4px 6px">
+          <div style="font-size:9px;font-weight:700;color:#b45309">12,000</div>
+          <div style="font-size:7px;color:#78716c">synthetic interactions</div>
+        </div>
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:3px;padding:4px 6px">
+          <div style="font-size:9px;font-weight:700;color:#b45309">300 users</div>
+          <div style="font-size:7px;color:#78716c">simulated profiles</div>
+        </div>
+        <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:3px;padding:4px 6px">
+          <div style="font-size:8px;font-weight:700;color:#b45309">Adam opt.</div>
+          <div style="font-size:7px;color:#78716c">β₁=0.9, β₂=0.999<br>lr=3e-4, warmup+cos</div>
+        </div>
+      </div>
+      <div class="code" style="font-size:8px">
+        Best val loss: <span class="vl">0.76 @ epoch 5</span> &nbsp;·&nbsp; Solve acc: <span class="vl">75%</span> &nbsp;·&nbsp; Helpful acc: <span class="vl">75%</span>
+      </div>
+      <div class="chips">
+        <span class="chip g">Curriculum learning (easy→hard)</span>
+        <span class="chip b">Gradient clipping</span>
+        <span class="chip a">Label smoothing</span>
+        <span class="chip r">Online: 1 step/feedback</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── R2C3 · 5 Intelligence Engines ─────────────── -->
+<div class="pnl grey c-amber">
+  <div class="sh">
+    <div class="sh-num">6</div>
+    <h2>5 Intelligence Engines</h2>
+    <span class="lbl">AI Suite</span>
+  </div>
+
+  <div style="flex:1;display:flex;flex-direction:column;gap:5px;overflow:hidden">
+
+    <div style="border:1px solid #e5e0d8;border-radius:3px;overflow:hidden;flex-shrink:0">
+      <div style="background:#1e293b;padding:4px 9px;font-size:7.5px;font-weight:700;color:#93c5fd">① Student Intelligence Engine</div>
+      <div style="padding:5px 9px;font-size:9px;color:#3d3d35;line-height:1.45">Unified employability score combining coding stats, GitHub activity and academic performance into a single comparable profile per student. Feeds placement readiness dashboard.</div>
+    </div>
+
+    <div style="border:1px solid #e5e0d8;border-radius:3px;overflow:hidden;flex-shrink:0">
+      <div style="background:#1e293b;padding:4px 9px;font-size:7.5px;font-weight:700;color:#93c5fd">② GitHub Analyzer</div>
+      <div style="padding:5px 9px;font-size:9px;color:#3d3d35;line-height:1.45">Analyses repositories, language breakdown, commit frequency, contribution heatmaps. Produces an activity score used by the student intelligence engine.</div>
+    </div>
+
+    <div style="border:1px solid #e5e0d8;border-radius:3px;overflow:hidden;flex-shrink:0">
+      <div style="background:#1e293b;padding:4px 9px;font-size:7.5px;font-weight:700;color:#93c5fd">③ Placement Matching Engine</div>
+      <div style="padding:5px 9px;font-size:9px;color:#3d3d35;line-height:1.45">Semantic matching of student profiles against job descriptions. Ranks students for a JD or JDs for a student. Used by management for batch placement readiness reporting.</div>
+    </div>
+
+    <div style="border:1px solid #e5e0d8;border-radius:3px;overflow:hidden;flex-shrink:0">
+      <div style="background:#1e293b;padding:4px 9px;font-size:7.5px;font-weight:700;color:#93c5fd">④ Gap Analysis Engine</div>
+      <div style="padding:5px 9px;font-size:9px;color:#3d3d35;line-height:1.45">Skill coverage heatmaps per student and department. Compares curriculum vs. 4 industry targets. Generates training recommendations for curriculum committees.</div>
+    </div>
+
+    <div style="border:1px solid #e5e0d8;border-radius:3px;overflow:hidden;flex-shrink:0">
+      <div style="background:#1e293b;padding:4px 9px;font-size:7.5px;font-weight:700;color:#93c5fd">⑤ RAG Chatbot</div>
+      <div style="padding:5px 9px;font-size:9px;color:#3d3d35;line-height:1.45">Retrieval-augmented generation over student/placement data. Role-scoped: management sees college-wide aggregates; students see only their own data. Supports natural-language queries.</div>
+    </div>
+
+    <div class="box box-blue" style="margin-top:auto">
+      Explainability: <code style="font-size:7.5px;background:#e0f2fe;padding:1px 3px;border-radius:2px">GET /suggestions/dl-attention/{problem_id}</code> exposes Transformer attention weights for any problem embedding.
+    </div>
+  </div>
+</div>
+
+<!-- ─── R3C1 · Research Contributions ─────────────── -->
+<div class="pnl c-slate">
+  <div class="sh">
+    <div class="sh-num">7</div>
+    <h2>Research Contributions</h2>
+    <span class="lbl">Novel Aspects</span>
+  </div>
+
+  <ul style="flex:1">
+    <li><span class="hi">Self-implemented Transformer</span> — every component (multi-head attention, sinusoidal positional encoding, Adam, InfoNCE, residual MLP) built from PyTorch primitives. No high-level training framework used.</li>
+    <li><span class="hi">Two-stage training</span> — contrastive pre-training achieves 99.2% cluster purity on 3,433 problems; multi-task fine-tuning provides solve + helpfulness + difficulty supervision simultaneously, richer than standard collaborative filtering.</li>
+    <li><span class="hi">Dual-mode user encoder + gated fusion</span> — sequential Transformer captures temporal skill progression; skill-profile MLP captures aggregate expertise. Learned element-wise gate g = σ(W·[seq; skill]) adapts per user per feature dimension.</li>
+    <li><span class="hi">Four-way interaction layer</span> — concat · element-wise product · absolute difference · cosine similarity provides the downstream MLP with multiple geometric views of user–problem compatibility.</li>
+    <li><span class="hi">Online learning</span> — one gradient step per feedback event; in-memory weight update gives true real-time personalisation without batch retraining or server restart.</li>
+    <li><span class="hi">UCB1 exploration</span> — score_i + c·√(log N / n_i) is grounded in multi-armed bandit theory; prevents filter bubbles unlike simple top-k collaborative filtering.</li>
+    <li><span class="hi">Efficiency</span> — 1.6M params, 7.4 MB, ~70 ms on CPU. Fully deployable at resource-constrained institutions without GPU infrastructure.</li>
+    <li><span class="hi">Institutional intelligence at scale</span> — five AI engines unify coding analytics, GitHub mining, NLP-based JD matching, curriculum gap analysis, and RAG chatbot in one multi-tenant platform.</li>
+  </ul>
+
+  <div class="box box-blue" style="margin-top:auto">
+    Built-in benchmark endpoint: <code style="font-size:7.5px;background:#e0f2fe;padding:1px 3px;border-radius:2px">GET /suggestions/dl-benchmark</code> — side-by-side DL vs. rule-based comparison in production.
+  </div>
+</div>
+
+<!-- ─── R3C2 · Performance & Results ──────────────── -->
+<div class="pnl grey c-green">
+  <div class="sh">
+    <div class="sh-num">8</div>
+    <h2>Performance &amp; Results</h2>
+    <span class="lbl">Evaluation</span>
+  </div>
+
+  <div class="box box-slate">All metrics from project documentation. Training used synthetic data. Real-world deployment validation is the next step.</div>
+
+  <!-- Accuracy bar chart -->
+  <div style="flex-shrink:0">
+    <p style="font-size:8.5px;font-weight:700;color:#111;margin-bottom:5px">Model Accuracy — DL Transformer vs. Rule-Based Baseline</p>
+    <svg viewBox="0 0 300 105" style="width:100%;max-height:105px">
+      <line x1="34" y1="8"  x2="34" y2="82" stroke="#e5e0d8" stroke-width="1"/>
+      <line x1="34" y1="82" x2="298" y2="82" stroke="#e5e0d8" stroke-width="1"/>
+      <g font-family="Segoe UI,Arial,sans-serif" font-size="6.5" fill="#aaa" text-anchor="end">
+        <line x1="34" y1="26" x2="298" y2="26" stroke="#f0ede8" stroke-width="1"/>
+        <line x1="34" y1="44" x2="298" y2="44" stroke="#f0ede8" stroke-width="1"/>
+        <line x1="34" y1="62" x2="298" y2="62" stroke="#f0ede8" stroke-width="1"/>
+        <text x="30" y="86">0</text>
+        <text x="30" y="66">25%</text>
+        <text x="30" y="48">50%</text>
+        <text x="30" y="30">75%</text>
+        <text x="30" y="12">100%</text>
+      </g>
+      <!-- Solve Acc: DL 75, RB 65 -->
+      <rect x="46"  y="26" width="18" height="56" fill="#1d4ed8" rx="2"/>
+      <rect x="68"  y="34" width="18" height="48" fill="#cbd5e1" rx="2"/>
+      <text x="55"  y="22" text-anchor="middle" font-size="6.5" font-weight="700" fill="#1d4ed8" font-family="Segoe UI,Arial,sans-serif">75%</text>
+      <text x="77"  y="30" text-anchor="middle" font-size="6.5" fill="#94a3b8" font-family="Segoe UI,Arial,sans-serif">65%</text>
+      <text x="62"  y="94" text-anchor="middle" font-size="6.5" fill="#78716c" font-family="Segoe UI,Arial,sans-serif">Solve Acc.</text>
+      <!-- Helpful Acc: DL 75, RB 65 -->
+      <rect x="112" y="26" width="18" height="56" fill="#1d4ed8" rx="2"/>
+      <rect x="134" y="34" width="18" height="48" fill="#cbd5e1" rx="2"/>
+      <text x="121" y="22" text-anchor="middle" font-size="6.5" font-weight="700" fill="#1d4ed8" font-family="Segoe UI,Arial,sans-serif">75%</text>
+      <text x="143" y="30" text-anchor="middle" font-size="6.5" fill="#94a3b8" font-family="Segoe UI,Arial,sans-serif">65%</text>
+      <text x="128" y="94" text-anchor="middle" font-size="6.5" fill="#78716c" font-family="Segoe UI,Arial,sans-serif">Helpful Acc.</text>
+      <!-- NDCG@10: DL 75.5, RB ~60 -->
+      <rect x="178" y="25" width="18" height="57" fill="#0891b2" rx="2"/>
+      <rect x="200" y="38" width="18" height="44" fill="#cbd5e1" rx="2"/>
+      <text x="187" y="21" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0891b2" font-family="Segoe UI,Arial,sans-serif">75.5%</text>
+      <text x="209" y="34" text-anchor="middle" font-size="6.5" fill="#94a3b8" font-family="Segoe UI,Arial,sans-serif">~60%</text>
+      <text x="194" y="94" text-anchor="middle" font-size="6.5" fill="#78716c" font-family="Segoe UI,Arial,sans-serif">NDCG@10</text>
+      <!-- Cluster purity: 99.2 -->
+      <rect x="248" y="9"  width="18" height="73" fill="#d97706" rx="2"/>
+      <text x="257" y="5"  text-anchor="middle" font-size="6.5" font-weight="700" fill="#d97706" font-family="Segoe UI,Arial,sans-serif">99.2%</text>
+      <text x="257" y="94" text-anchor="middle" font-size="6.5" fill="#78716c" font-family="Segoe UI,Arial,sans-serif">Cluster Purity</text>
+      <!-- legend -->
+      <rect x="46" y="100" width="8" height="6" rx="1" fill="#1d4ed8"/>
+      <text x="58" y="105" font-size="6" fill="#78716c" font-family="Segoe UI,Arial,sans-serif">DL Transformer</text>
+      <rect x="118" y="100" width="8" height="6" rx="1" fill="#cbd5e1"/>
+      <text x="130" y="105" font-size="6" fill="#78716c" font-family="Segoe UI,Arial,sans-serif">Rule-Based</text>
+      <rect x="188" y="100" width="8" height="6" rx="1" fill="#d97706"/>
+      <text x="200" y="105" font-size="6" fill="#78716c" font-family="Segoe UI,Arial,sans-serif">Pre-training</text>
+    </svg>
+  </div>
+
+  <!-- Latency bar -->
+  <div style="flex-shrink:0">
+    <p style="font-size:8.5px;font-weight:700;color:#111;margin-bottom:4px">Inference Latency Breakdown — Total ~70 ms</p>
+    <div style="height:20px;display:flex;border-radius:3px;overflow:hidden">
+      <div style="width:3%;background:#0891b2;display:flex;align-items:center;justify-content:center;font-size:6.5px;font-weight:600;color:#fff">2</div>
+      <div style="width:7%;background:#1d4ed8;display:flex;align-items:center;justify-content:center;font-size:6.5px;font-weight:600;color:#fff">5</div>
+      <div style="width:72%;background:#b45309;display:flex;align-items:center;justify-content:center;font-size:7px;font-weight:600;color:#fff">Score 100 candidates — 50 ms</div>
+      <div style="width:18%;background:#16a34a;display:flex;align-items:center;justify-content:center;font-size:6.5px;font-weight:600;color:#fff">Top-N 10ms</div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:3px">
+      <span style="font-size:7px;color:#0891b2">■ Encode 2ms</span>
+      <span style="font-size:7px;color:#1d4ed8">■ User enc. 5ms</span>
+      <span style="font-size:7px;color:#b45309">■ Scoring 50ms</span>
+      <span style="font-size:7px;color:#16a34a">■ Select 10ms</span>
+    </div>
+  </div>
+
+  <div class="mcards mcards-3" style="flex-shrink:0">
+    <div class="mc"><div class="v" style="font-size:15px">2,156</div><div class="l">recommendations / sec</div></div>
+    <div class="mc"><div class="v t" style="font-size:15px">46.4 ms</div><div class="l">mean latency (detailed)</div></div>
+    <div class="mc"><div class="v g" style="font-size:15px">45 min</div><div class="l">total CPU training</div></div>
+  </div>
+</div>
+
+<!-- ─── R3C3 · Conclusion & Future Work ───────────── -->
+<div class="pnl c-amber">
+  <div class="sh">
+    <div class="sh-num">9</div>
+    <h2>Conclusion &amp; Future Work</h2>
+    <span class="lbl">Summary</span>
+  </div>
+
+  <div class="box box-green">
+    TechFootPrint shows that activity data from <b>6 competitive programming platforms</b> can be unified into actionable placement-readiness intelligence using a compact, self-implemented Transformer — deployable on CPU at resource-constrained institutions without GPU infrastructure.
+  </div>
+
+  <!-- Flow diagram -->
+  <svg viewBox="0 0 280 50" style="flex-shrink:0;width:100%;max-height:50px">
+    <defs>
+      <marker id="af" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="4" markerHeight="4" orient="auto">
+        <path d="M0 1.5L7 4L0 6.5z" fill="#94a3b8"/>
+      </marker>
+    </defs>
+    <rect x="0"   y="7" width="70" height="36" rx="4" fill="#fff1f2" stroke="#fca5a5" stroke-width="1.5"/>
+    <text x="35"  y="21" text-anchor="middle" font-size="8" font-weight="700" fill="#be123c" font-family="Segoe UI,Arial,sans-serif">Problem</text>
+    <text x="35"  y="33" text-anchor="middle" font-size="7" fill="#9f1239" font-family="Segoe UI,Arial,sans-serif">6 silos · no signal</text>
+    <text x="35"  y="42" text-anchor="middle" font-size="7" fill="#9f1239" font-family="Segoe UI,Arial,sans-serif">no placement view</text>
+    <line x1="72" y1="25" x2="88" y2="25" stroke="#94a3b8" stroke-width="1" marker-end="url(#af)"/>
+    <rect x="90"  y="7" width="88" height="36" rx="4" fill="#0f172a" stroke="#3b82f6" stroke-width="1.5"/>
+    <text x="134" y="21" text-anchor="middle" font-size="8" font-weight="700" fill="#60a5fa" font-family="Segoe UI,Arial,sans-serif">System Built</text>
+    <text x="134" y="33" text-anchor="middle" font-size="7" fill="#93c5fd" font-family="Segoe UI,Arial,sans-serif">Transformer DL</text>
+    <text x="134" y="42" text-anchor="middle" font-size="7" fill="#93c5fd" font-family="Segoe UI,Arial,sans-serif">+ 5 AI engines</text>
+    <line x1="180" y1="25" x2="196" y2="25" stroke="#94a3b8" stroke-width="1" marker-end="url(#af)"/>
+    <rect x="198" y="7" width="82" height="36" rx="4" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+    <text x="239" y="21" text-anchor="middle" font-size="8" font-weight="700" fill="#15803d" font-family="Segoe UI,Arial,sans-serif">Impact</text>
+    <text x="239" y="33" text-anchor="middle" font-size="7" fill="#166534" font-family="Segoe UI,Arial,sans-serif">Personalised intel</text>
+    <text x="239" y="42" text-anchor="middle" font-size="7" fill="#166534" font-family="Segoe UI,Arial,sans-serif">for all 5 roles</text>
+  </svg>
+
+  <p style="font-size:9.5px;font-weight:700;color:#111;flex-shrink:0">Future Work</p>
+  <div class="flist">
+    <div class="fitem"><div class="fnum">1</div><span>Replace synthetic training data with real anonymised interaction logs; validate accuracy in production deployment.</span></div>
+    <div class="fitem"><div class="fnum">2</div><span>Horizontal scaling: read replicas for analytics, tenant-level database sharding for large colleges.</span></div>
+    <div class="fitem"><div class="fnum">3</div><span>Graph Neural Network user model incorporating social coding relationships and co-participation patterns.</span></div>
+    <div class="fitem"><div class="fnum">4</div><span>Contest rating trajectory forecasting using temporal sequence models.</span></div>
+    <div class="fitem"><div class="fnum">5</div><span>LLM-enhanced natural-language explanation generation for each recommendation.</span></div>
+    <div class="fitem"><div class="fnum">6</div><span>Mobile app with daily-practice push-notification nudges for engagement.</span></div>
+  </div>
+
+  <div class="box box-rose" style="margin-top:auto">
+    <b>Limitation:</b> Training data is synthetic (12K interactions, 300 simulated users). Real-world deployment validation is the critical next step before making generalisation claims.
+  </div>
+</div>
+
+</div><!-- /body -->
+
+<!-- ════════════════════════ FOOTER ════════════════════════ -->
+<footer class="ftr">
+  <div class="fc">
+    <h3>Frontend</h3>
+    <ul>
+      <li>React 18 + Vite (JSX)</li>
+      <li>Zustand · TanStack v5</li>
+      <li>React Router v6 · Recharts</li>
+      <li>27 pages · role guards</li>
+    </ul>
+  </div>
+  <div class="fc">
+    <h3>Backend</h3>
+    <ul>
+      <li>FastAPI v3.0.0 (Python 3.11)</li>
+      <li>SQLAlchemy · Alembic (12)</li>
+      <li>16 routers · 17 services</li>
+      <li>JWT Bearer · bcrypt · Pydantic</li>
+    </ul>
+  </div>
+  <div class="fc">
+    <h3>Data Store</h3>
+    <ul>
+      <li>PostgreSQL 15 (primary)</li>
+      <li>Redis 7 (cache + results)</li>
+      <li>RBAC · 5 roles · multi-tenant</li>
+    </ul>
+  </div>
+  <div class="fc">
+    <h3>Async / Infra</h3>
+    <ul>
+      <li>RabbitMQ message broker</li>
+      <li>Celery workers + Beat</li>
+      <li>Docker + Dockerfile.prod</li>
+      <li>GitHub Actions CI/CD</li>
+    </ul>
+  </div>
+  <div class="fc">
+    <h3>ML Engine</h3>
+    <ul>
+      <li>PyTorch 2.2.1 primitives</li>
+      <li>1.6M params · 7.4 MB</li>
+      <li>3,433 cached embeddings</li>
+      <li>~70 ms CPU · &lt;5% fallback</li>
+    </ul>
+  </div>
+  <div class="fc">
+    <h3>Platforms</h3>
+    <ul>
+      <li>LeetCode · Codeforces</li>
+      <li>CodeChef · HackerRank</li>
+      <li>GeeksforGeeks · GitHub</li>
+      <li>API v3.0.0 · 100+ endpoints</li>
+    </ul>
+  </div>
+  <!-- QR -->
+  <div class="fc">
+    <svg viewBox="0 0 50 50" width="46" height="46">
+      <rect x="1" y="1" width="48" height="48" rx="2" fill="none" stroke="#334155" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <rect x="5"  y="5"  width="14" height="14" rx="1" fill="#334155"/>
+      <rect x="7"  y="7"  width="10" height="10" rx="1" fill="#0f172a"/>
+      <rect x="9"  y="9"  width="6"  height="6"  rx="1" fill="#334155"/>
+      <rect x="31" y="5"  width="14" height="14" rx="1" fill="#334155"/>
+      <rect x="33" y="7"  width="10" height="10" rx="1" fill="#0f172a"/>
+      <rect x="35" y="9"  width="6"  height="6"  rx="1" fill="#334155"/>
+      <rect x="5"  y="31" width="14" height="14" rx="1" fill="#334155"/>
+      <rect x="7"  y="33" width="10" height="10" rx="1" fill="#0f172a"/>
+      <rect x="9"  y="35" width="6"  height="6"  rx="1" fill="#334155"/>
+      <g fill="#334155">
+        <rect x="24" y="5"  width="4" height="4" rx="1"/>
+        <rect x="24" y="12" width="4" height="4" rx="1"/>
+        <rect x="31" y="24" width="4" height="4" rx="1"/>
+        <rect x="37" y="24" width="4" height="4" rx="1"/>
+        <rect x="24" y="31" width="4" height="4" rx="1"/>
+        <rect x="37" y="31" width="4" height="4" rx="1"/>
+        <rect x="24" y="37" width="4" height="4" rx="1"/>
+        <rect x="43" y="5"  width="4" height="4" rx="1"/>
+        <rect x="43" y="12" width="4" height="4" rx="1"/>
+        <rect x="43" y="31" width="4" height="4" rx="1"/>
+      </g>
+    </svg>
+    <div style="font-size:7px;color:#475569;text-align:center;margin-top:2px;line-height:1.3">Repo /<br>Paper</div>
+  </div>
+</footer>
+
+</div><!-- .poster -->
+</div></div><!-- scaler / wrapper -->
+
+<script>
+(function(){
+  var scaler  = document.getElementById('scaler');
+  var wrapper = document.getElementById('wrapper');
+  var W = 1500, H = 1500;
+
+  function fit(){
+    if (window.matchMedia('print').matches) return;
+    var s = Math.min((window.innerWidth  - 40) / W,
+                     (window.innerHeight - 40) / H);
+    scaler.style.transform       = 'scale(' + s + ')';
+    scaler.style.transformOrigin = 'top left';
+    wrapper.style.width          = Math.round(W * s) + 'px';
+    wrapper.style.height         = Math.round(H * s) + 'px';
+  }
+
+  fit();
+  window.addEventListener('resize', fit);
+})();
+</script>
+</body>
+</html>

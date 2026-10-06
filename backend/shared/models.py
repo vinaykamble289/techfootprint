@@ -56,6 +56,34 @@ class Profile(Base):
     linkedin_url = Column(String)
     is_public = Column(Boolean, default=True)
     portfolio_slug = Column(String, unique=True, index=True)
+
+    # ── Resume intelligence fields ─────────────────────────────────────────────
+    resume_url = Column(String)                  # path/URL to uploaded resume file
+    resume_text = Column(Text)                   # extracted plain text (first 10k chars)
+    resume_parsed = Column(JSON)                 # LLM-parsed structured data
+    resume_skills = Column(JSON)                 # extracted skills list
+    resume_uploaded_at = Column(DateTime)        # when resume was last uploaded
+
+    # ── Career preferences ─────────────────────────────────────────────────────
+    preferred_roles = Column(JSON)               # ["Backend Engineer", "Data Scientist"]
+    preferred_locations = Column(JSON)           # ["Bangalore", "Remote"]
+    expected_salary = Column(String(50))         # "8-12 LPA"
+    open_to_internship = Column(Boolean, default=True)
+    open_to_fulltime = Column(Boolean, default=True)
+
+    # ── Academic ───────────────────────────────────────────────────────────────
+    cgpa = Column(Float)
+    tenth_percentage = Column(Float)
+    twelfth_percentage = Column(Float)
+
+    # ── LLM-generated profile intelligence ────────────────────────────────────
+    ai_profile_summary = Column(Text)           # LLM-generated summary
+    ai_strengths = Column(JSON)                 # ["strength1", ...]
+    ai_suitable_roles = Column(JSON)            # ["role1", ...]
+    ai_predicted_package = Column(String(50))   # "8-15 LPA"
+    ai_readiness_verdict = Column(String(50))   # "Ready|Partially Ready|Not Ready"
+    ai_analyzed_at = Column(DateTime)           # when AI last analyzed
+
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
@@ -353,6 +381,108 @@ class SuggestionFeedback(Base):
     was_solved = Column(Boolean)
     difficulty_felt = Column(String)  # too_easy | just_right | too_hard
     suggestion_score = Column(Float)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    user = relationship("User")
+
+
+class GitHubAnalysis(Base):
+    """Cached GitHub developer intelligence analysis."""
+    __tablename__ = "github_analyses"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    github_username = Column(String(100), nullable=False, index=True)
+    analysis_data = Column(JSON)
+    developer_maturity_score = Column(Float)
+    engineering_discipline_score = Column(Float)
+    code_quality_score = Column(Float)
+    collaboration_score = Column(Float)
+    innovation_score = Column(Float)
+    production_readiness_score = Column(Float)
+    tech_stack = Column(JSON)
+    top_repositories = Column(JSON)
+    analyzed_at = Column(DateTime, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    user = relationship("User")
+
+
+class JDPosting(Base):
+    """Job description postings created by placement cells."""
+    __tablename__ = "jd_postings"
+
+    id = Column(Integer, primary_key=True, index=True)
+    college_id = Column(Integer, ForeignKey("colleges.id"), nullable=False, index=True)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=False)
+    company_name = Column(String(200), nullable=False)
+    role_title = Column(String(200), nullable=False)
+    job_description = Column(Text, nullable=False)
+    required_skills = Column(JSON)
+    experience_level = Column(String(50), default="fresher")
+    salary_range = Column(String(100))
+    location = Column(String(200))
+    is_active = Column(Boolean, default=True)
+    deadline = Column(DateTime)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    college = relationship("College")
+    matches = relationship("PlacementMatch", back_populates="jd_posting")
+
+
+class PlacementMatch(Base):
+    """Cached placement match results for a student-JD pair."""
+    __tablename__ = "placement_matches"
+
+    id = Column(Integer, primary_key=True, index=True)
+    jd_id = Column(Integer, ForeignKey("jd_postings.id"), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    match_percentage = Column(Float, nullable=False)
+    confidence_score = Column(Float)
+    matched_skills = Column(JSON)
+    missing_skills = Column(JSON)
+    interview_readiness = Column(String(50))
+    recommendation = Column(String(100))
+    match_data = Column(JSON)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    jd_posting = relationship("JDPosting", back_populates="matches")
+    user = relationship("User")
+
+
+class StudentIntelligenceScore(Base):
+    """Cached intelligence scores for fast dashboard loading."""
+    __tablename__ = "student_intelligence_scores"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, unique=True, index=True)
+    employability_score = Column(Float)
+    placement_readiness_score = Column(Float)
+    consistency_score = Column(Float)
+    developer_maturity_score = Column(Float)
+    placement_tier = Column(String(50))
+    skill_tier = Column(String(50))
+    score_breakdown = Column(JSON)
+    recommendations = Column(JSON)
+    calculated_at = Column(DateTime, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    user = relationship("User")
+
+
+class ChatbotConversation(Base):
+    """Chatbot conversation history for context and audit."""
+    __tablename__ = "chatbot_conversations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    query = Column(Text, nullable=False)
+    intent = Column(String(100))
+    response = Column(Text)
+    response_data = Column(JSON)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     user = relationship("User")

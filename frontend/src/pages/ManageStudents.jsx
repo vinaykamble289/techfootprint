@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { facultyStudentsApi } from '../services/facultyStudentsApi'
 import { adminApi } from '../services/adminApi'
@@ -123,6 +124,7 @@ const emptyForm = {
 }
 
 export default function ManageStudents() {
+  usePageTitle('Manage Students')
   const qc = useQueryClient()
   const fileInputRef = useRef(null)
   const { user } = useAuthStore()

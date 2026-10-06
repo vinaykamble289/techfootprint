@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { adminApi } from '../services/adminApi'
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card'
@@ -186,6 +187,7 @@ function UserFormModal({ title, form, setForm, onSubmit, onClose, isPending, isE
 
 // ── Main Page ─────────────────────────────────────────────────────────────────
 export default function ManageUsers() {
+  usePageTitle('Manage Users')
   const qc = useQueryClient()
   const [search, setSearch] = useState('')
   const [filterRole, setFilterRole] = useState('')

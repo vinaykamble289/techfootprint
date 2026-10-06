@@ -182,6 +182,14 @@ class ProblemEncoder(nn.Module):
             nn.Linear(d_model, d_model),
             nn.GELU(),
             nn.Dropout(dropout),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.GELU(),
+            nn.Dropout(dropout),
             nn.Linear(d_model, embed_dim),
         )
 

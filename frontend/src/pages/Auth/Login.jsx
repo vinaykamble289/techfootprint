@@ -1,32 +1,32 @@
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../components/ui/Card'
-import { Button } from '../../components/ui/Button'
-import { Input } from '../../components/ui/Input'
 import { authApi } from '../../services/authApi'
 import { useAuthStore } from '../../stores/authStore'
+import { Button } from '../../components/ui/Button'
+import { Input } from '../../components/ui/Input'
+import { usePageTitle } from '../../hooks/usePageTitle'
 import toast from 'react-hot-toast'
-import { Code2 } from 'lucide-react'
+import { Eye, EyeOff, AlertCircle } from 'lucide-react'
+import { useState } from 'react'
 
 export default function Login() {
   const navigate = useNavigate()
   const { setAuth } = useAuthStore()
+  const [showPassword, setShowPassword] = useState(false)
+  usePageTitle('Sign in')
+
   const { register, handleSubmit, formState: { errors } } = useForm()
 
   const loginMutation = useMutation({
     mutationFn: ({ username, password }) => authApi.login(username, password),
     onSuccess: async (data) => {
-      // Set token first so subsequent requests can use it
       setAuth(null, data.access_token)
-      
       try {
-        // Now get user data with the token set
         const userData = await authApi.getCurrentUser()
         setAuth(userData, data.access_token)
         toast.success('Welcome back!')
-        
-        // Role-based redirect
+
         if (userData.role === 'super_admin') {
           navigate('/admin')
         } else if (userData.role === 'faculty') {
@@ -36,73 +36,118 @@ export default function Login() {
         } else {
           navigate('/dashboard')
         }
-      } catch (error) {
-        toast.error('Failed to fetch user data')
-        console.error(error)
+      } catch {
+        toast.error('Failed to load user data')
       }
     },
     onError: (error) => {
-      toast.error(error.response?.data?.detail || 'Login failed')
+      toast.error(error.response?.data?.detail ?? 'Invalid credentials')
     },
   })
 
-  const onSubmit = (data) => {
-    loginMutation.mutate(data)
-  }
+  const onSubmit = (data) => loginMutation.mutate(data)
 
   return (
-    <Card>
-      <CardHeader className="space-y-1 text-center">
-        <div className="flex justify-center mb-4">
-          <div className="h-12 w-12 rounded-lg bg-primary flex items-center justify-center">
-            <Code2 className="h-7 w-7 text-primary-foreground" />
-          </div>
-        </div>
-        <CardTitle className="text-2xl">Welcome back</CardTitle>
-        <CardDescription>
+    <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden animate-fade-in-scale">
+      {/* Card header */}
+      <div className="px-8 pt-8 pb-6 border-b border-border">
+        <h1 className="text-xl font-semibold tracking-tight">Sign in</h1>
+        <p className="text-sm text-muted-foreground mt-1">
           Enter your credentials to access your account
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Username</label>
+        </p>
+      </div>
+
+      {/* Form */}
+      <div className="px-8 py-6">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+
+          {/* Username */}
+          <div>
+            <label htmlFor="login-username" className="field-label">
+              Username
+            </label>
             <Input
+              id="login-username"
               {...register('username', { required: 'Username is required' })}
-              placeholder="Enter your username"
+              placeholder="your_username"
               autoComplete="username"
+              autoFocus
+              aria-describedby={errors.username ? 'username-error' : undefined}
+              aria-invalid={!!errors.username}
             />
             {errors.username && (
-              <p className="text-sm text-destructive">{errors.username.message}</p>
+              <p id="username-error" className="field-error" role="alert">
+                <AlertCircle className="h-3 w-3 shrink-0" aria-hidden />
+                {errors.username.message}
+              </p>
             )}
           </div>
 
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Password</label>
-            <Input
-              type="password"
-              {...register('password', { required: 'Password is required' })}
-              placeholder="Enter your password"
-              autoComplete="current-password"
-            />
+          {/* Password */}
+          <div>
+            <label htmlFor="login-password" className="field-label">
+              Password
+            </label>
+            <div className="relative">
+              <Input
+                id="login-password"
+                type={showPassword ? 'text' : 'password'}
+                {...register('password', { required: 'Password is required' })}
+                placeholder="Enter your password"
+                autoComplete="current-password"
+                className="pr-10"
+                aria-describedby={errors.password ? 'password-error' : undefined}
+                aria-invalid={!!errors.password}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((s) => !s)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword
+                  ? <EyeOff className="h-4 w-4" aria-hidden />
+                  : <Eye    className="h-4 w-4" aria-hidden />
+                }
+              </button>
+            </div>
             {errors.password && (
-              <p className="text-sm text-destructive">{errors.password.message}</p>
+              <p id="password-error" className="field-error" role="alert">
+                <AlertCircle className="h-3 w-3 shrink-0" aria-hidden />
+                {errors.password.message}
+              </p>
             )}
           </div>
+
+          {/* Server error */}
+          {loginMutation.isError && (
+            <div
+              className="flex items-start gap-2.5 p-3 rounded-lg bg-destructive/8 border border-destructive/20 text-destructive text-sm"
+              role="alert"
+            >
+              <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden />
+              <p>{loginMutation.error?.response?.data?.detail ?? 'Sign in failed. Please check your credentials.'}</p>
+            </div>
+          )}
 
           <Button
             type="submit"
             className="w-full"
+            size="lg"
             disabled={loginMutation.isPending}
           >
-            {loginMutation.isPending ? 'Signing in...' : 'Sign in'}
+            {loginMutation.isPending ? 'Signing in…' : 'Sign in'}
           </Button>
         </form>
+      </div>
 
-        <div className="mt-6 text-center text-sm text-muted-foreground">
+      {/* Footer note */}
+      <div className="px-8 pb-6 text-center">
+        <p className="text-xs text-muted-foreground leading-relaxed">
           Accounts are created by your college administrator or faculty.
-        </div>
-      </CardContent>
-    </Card>
+          <br />Contact your institution if you need access.
+        </p>
+      </div>
+    </div>
   )
 }

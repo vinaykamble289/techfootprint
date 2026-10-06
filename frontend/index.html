@@ -2,9 +2,52 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <!-- Favicon: simple code bracket mark -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DevAnalytics - Track Your Coding Journey</title>
+
+    <!-- Primary SEO -->
+    <title>TechFootPrint — Unified Coding Analytics &amp; AI Problem Recommendations</title>
+    <meta name="description" content="TechFootPrint unifies LeetCode, Codeforces, CodeChef, GitHub and more into one analytics dashboard. AI-powered problem recommendations built on a Transformer model help you grow faster." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://techfootprint.app/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://techfootprint.app/" />
+    <meta property="og:title" content="TechFootPrint — Unified Coding Analytics &amp; AI Recommendations" />
+    <meta property="og:description" content="Unify your coding profiles, track growth with deep analytics, and get AI-powered problem recommendations built for competitive programmers." />
+    <meta property="og:image" content="https://techfootprint.app/og-image.png" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="TechFootPrint — Unified Coding Analytics" />
+    <meta name="twitter:description" content="AI-powered problem recommendations + unified analytics for competitive programmers." />
+    <meta name="twitter:image" content="https://techfootprint.app/og-image.png" />
+
+    <!-- Structured data: SoftwareApplication -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "TechFootPrint",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Web",
+      "description": "Unified competitive programming analytics platform with AI-powered problem recommendations.",
+      "url": "https://techfootprint.app",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    }
+    </script>
+
+    <!-- Inter via system font stack — no external requests in dev; swap to actual Google Fonts in prod if desired -->
+    <style>
+      /* Prevent FOUC: apply dark class from localStorage before React hydrates
+      (function(){try{var t=JSON.parse(localStorage.getItem('theme-storage'));if(t&&t.state&&t.state.theme==='dark'){document.documentElement.classList.add('dark')}}catch(e){}})(); */
+    </style>
   </head>
   <body>
     <div id="root"></div>

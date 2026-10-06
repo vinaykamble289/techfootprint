@@ -90,6 +90,12 @@ class AggregationUserEncoder(nn.Module):
             nn.Linear(embed_dim, hidden_dim),
             nn.GELU(),
             nn.Dropout(dropout),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.GELU(),
+            nn.Dropout(dropout),
             nn.Linear(hidden_dim, embed_dim),
             nn.LayerNorm(embed_dim),
         )
@@ -301,6 +307,14 @@ class SkillProfileEncoder(nn.Module):
             nn.Linear(self.FEATURE_DIM, 128),
             nn.GELU(),
             nn.Dropout(dropout),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.GELU(),
+            nn.Dropout(dropout),
             nn.Linear(128, embed_dim),
             nn.LayerNorm(embed_dim),
         )
@@ -357,6 +371,7 @@ class UserEncoder(nn.Module):
         # Gating network
         self.gate = nn.Sequential(
             nn.Linear(embed_dim * 2, embed_dim),
+            nn.GELU(),
             nn.Sigmoid(),
         )
         nn.init.xavier_uniform_(self.gate[0].weight)

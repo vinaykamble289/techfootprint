@@ -40,4 +40,26 @@ export const dashboardApi = {
     apiClient.post('/dashboard/activity/log', null, {
       params: { activity_type: activityType, platform, activity_data: activityData },
     }).then(r => r.data),
+
+  // ── Management Analytics Reports ──────────────────────────────────────────
+  getManagementScoreboard: (params = {}) =>
+    apiClient.get('/dashboard/management/scoreboard', { params }).then(r => r.data),
+
+  getRiskReport: (inactiveDays = 14) =>
+    apiClient.get('/dashboard/management/risk-report', { params: { inactive_days: inactiveDays } }).then(r => r.data),
+
+  getContestReport: () =>
+    apiClient.get('/dashboard/management/contest-report').then(r => r.data),
+
+  getGitHubReport: () =>
+    apiClient.get('/dashboard/management/github-report').then(r => r.data),
+
+  getMonthlyProgress: (months = 6) =>
+    apiClient.get('/dashboard/management/monthly-progress', { params: { months } }).then(r => r.data),
+
+  getSkillMatrix: () =>
+    apiClient.get('/dashboard/management/skill-matrix').then(r => r.data),
+
+  getPlacementForecast: () =>
+    apiClient.get('/dashboard/management/placement-forecast').then(r => r.data),
 }

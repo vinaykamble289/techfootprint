@@ -2,259 +2,331 @@
 
 ## Overview
 
-The Developer Analytics Platform follows a microservice-inspired architecture with clear separation of concerns.
+TechFootPrint is an AI-powered multi-tenant institutional intelligence platform. It follows a gateway-pattern monolith on the backend (single FastAPI process, 16 route groups) with a React SPA on the frontend. A PyTorch deep learning layer is embedded directly in the backend process as a singleton service.
+
+---
 
 ## Architecture Diagram
 
 ```
-┌─────────────┐
-│   Frontend  │ (React + TypeScript)
-│   (Port 3000)│
-└──────┬──────┘
-       │
-       │ HTTP/REST
-       │
-┌──────▼──────────────────────────────────────┐
-│         API Gateway (FastAPI)               │
-│              (Port 8000)                    │
-└──────┬──────────────────────────────────────┘
-       │
-       ├─────────┬─────────┬─────────┬─────────┐
-       │         │         │         │         │
-   ┌───▼───┐ ┌──▼──┐  ┌───▼───┐ ┌───▼────┐ ┌──▼──┐
-   │ Auth  │ │User │  │Connector│Analytics││Portfolio│
-   │Service│ │Svc  │  │ Service │ Service ││Service│
-   └───────┘ └─────┘  └────┬────┘ └────────┘ └─────┘
-                           │
-                    ┌──────▼──────┐
-                    │  Connector  │
-                    │  Registry   │
-                    └──────┬──────┘
-                           │
-        ┌──────────────────┼──────────────────┐
-        │                  │                  │
-   ┌────▼────┐      ┌──────▼──────┐   ┌──────▼──────┐
-   │LeetCode │      │ Codeforces  │   │  CodeChef   │
-   │Connector│      │  Connector  │   │  Connector  │
-   └─────────┘      └─────────────┘   └─────────────┘
-
-┌──────────────────────────────────────────────────┐
-│           Background Workers (Celery)            │
-│  - Platform Sync Workers                         │
-│  - Analytics Calculation Workers                 │
-│  - Scheduled Tasks (Celery Beat)                 │
-└──────────────────────────────────────────────────┘
-
-┌──────────────────────────────────────────────────┐
-│              Data Layer                          │
-│  ┌──────────┐  ┌───────┐  ┌──────────┐         │
-│  │PostgreSQL│  │ Redis │  │ RabbitMQ │         │
-│  │(Primary) │  │(Cache)│  │  (Queue) │         │
-│  └──────────┘  └───────┘  └──────────┘         │
-└──────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────┐
+│                 Frontend (React 18 + Vite)              │
+│                       Port 5173 / 3000                  │
+│                                                         │
+│  Zustand (auth, theme)   TanStack Query v5 (data fetch) │
+│  React Router v6 (27 pages, role-based guards)          │
+└─────────────────────────┬───────────────────────────────┘
+                          │ HTTP/REST  (Bearer JWT)
+                          │
+┌─────────────────────────▼───────────────────────────────┐
+│            API Gateway  (FastAPI v3.0.0)                │
+│                       Port 8000                         │
+│                                                         │
+│  Middleware stack (outermost → innermost):              │
+│    CORS → SecurityHeaders → RequestLogging → RequestID  │
+│                                                         │
+│  Route groups (16):                                     │
+│  /auth  /users  /platforms  /analytics  /portfolio      │
+│  /mentoring  /management  /admin  /dashboard            │
+│  /faculty  /college  /chat  /intelligence               │
+│  /api/discussions  /api/submissions  /api/suggestions   │
+│                                                         │
+│  System: GET /  GET /health  GET /metrics (optional)    │
+└──┬───────────────────────────────────────────────┬──────┘
+   │                                               │
+   │  SQLAlchemy ORM                               │  Singleton services
+   │                                               │
+┌──▼──────────┐  ┌──────────┐  ┌──────────┐  ┌──▼─────────────────────┐
+│ PostgreSQL  │  │  Redis   │  │RabbitMQ  │  │   Service Layer        │
+│  (Primary)  │  │  (Cache) │  │ (Queue)  │  │                        │
+└─────────────┘  └──────────┘  └────┬─────┘  │  auth / user          │
+                                    │         │  platform / analytics  │
+                               ┌────▼─────┐  │  portfolio / mentoring │
+                               │  Celery  │  │  management / admin    │
+                               │ Workers  │  │  suggestions (DL+rule) │
+                               │          │  │  intelligence (5 engines)│
+                               │ - sync   │  │  chat / faculty        │
+                               │ - recalc │  └────────────────────────┘
+                               └──────────┘
+                                               │
+                               ┌───────────────▼────────────────────────┐
+                               │   Deep Learning Engine (PyTorch)       │
+                               │                                        │
+                               │   Transformer encoder (from scratch)   │
+                               │   1.6M parameters  •  7.4 MB weights  │
+                               │   3,433 cached problem embeddings      │
+                               │   ~70 ms inference  •  <5% fallback   │
+                               │   Online learning via feedback loop    │
+                               └────────────────────────────────────────┘
 ```
 
-## Components
+---
 
-### 1. API Gateway
-- Entry point for all client requests
-- Routes requests to appropriate services
-- Handles CORS and middleware
-- Technology: FastAPI
+## Frontend
 
-### 2. Authentication Service
-- JWT token generation and validation
-- User registration and login
-- Password hashing with bcrypt
-- OAuth integration ready
+### Technology
+- **Framework:** React 18 + Vite (JSX — no TypeScript)
+- **State:** Zustand (`authStore`, `themeStore`)
+- **Data fetching:** TanStack Query v5 (React Query)
+- **Forms:** React Hook Form
+- **Charts:** Recharts
+- **Routing:** React Router v6
+- **Notifications:** react-hot-toast
+- **Icons:** Lucide React
 
-### 3. User Service
-- Profile management
-- User preferences
-- Portfolio configuration
+### Route Guards
 
-### 4. Connector Service
-- Platform integration framework
-- Adapter pattern for unified data models
-- Extensible connector registry
-- Supported platforms:
-  - LeetCode (GraphQL API)
-  - Codeforces (REST API)
-  - CodeChef (Scraping/API)
-  - GitHub (REST API)
+Three guard components wrap all routes:
 
-### 5. Analytics Service
-- Problem statistics aggregation
-- Streak calculation
-- Topic distribution analysis
-- Platform-wise breakdown
-- Activity heatmap generation
+| Guard | Behavior |
+|---|---|
+| `ProtectedRoute` | Requires `isAuthenticated`; redirects to `/login` |
+| `RoleRoute` | Requires auth + role in `allowedRoles`; redirects to `/dashboard` |
+| `PublicRoute` | Redirects authenticated users to their role's home page |
 
-### 6. Portfolio Service
-- Public profile generation
-- Portfolio data caching
-- View tracking
-- Shareable links
+Role-to-home redirect on login:
 
-### 7. Background Workers
-- Celery workers for async tasks
-- Scheduled syncing (Celery Beat)
-- Platform data fetching
-- Analytics recalculation
-- Notification dispatch
+| Role | Redirect |
+|---|---|
+| `super_admin` | `/admin` |
+| `faculty` | `/faculty` |
+| `management` / `dept_admin` | `/management` |
+| `student` | `/dashboard` |
 
-## Data Flow
+> Self-registration is disabled. `/register` redirects to `/login`. Accounts are created exclusively by super admins or faculty.
 
-### User Registration Flow
-1. User submits registration form
-2. Frontend sends POST to `/auth/register`
-3. Auth service validates and creates user
-4. Password hashed with bcrypt
-5. User record stored in PostgreSQL
-6. Success response returned
+### Page Inventory (27 pages)
 
-### Platform Connection Flow
-1. User connects platform account
-2. POST to `/platforms/connect`
-3. Platform account record created
-4. Background task queued for sync
-5. Celery worker picks up task
-6. Connector fetches data from platform
-7. Data normalized and stored
-8. Analytics recalculated
-9. User notified of completion
+**Student (any authenticated user):**
 
-### Analytics Calculation Flow
-1. Triggered by sync completion or manual request
-2. Aggregate problem stats from all platforms
-3. Calculate difficulty distribution
-4. Compute topic distribution
-5. Calculate current and longest streaks
-6. Store results in analytics table
-7. Cache in Redis for fast retrieval
+| Route | Page |
+|---|---|
+| `/dashboard` | Dashboard |
+| `/platforms` | Platform connection / sync |
+| `/problems` | Problem browser |
+| `/problems/:platformId/:problemId` | Problem submissions detail |
+| `/analytics` | Analytics charts |
+| `/suggestions` | AI-powered problem recommendations |
+| `/intelligence` | Intelligence dashboard (employability score) |
+| `/placement-matcher` | Job description matcher |
+| `/github-intelligence` | GitHub profile analysis |
+| `/portfolio` | Personal portfolio |
+| `/discussions` | Peer discussions list |
+| `/discussions/new` | Create discussion |
+| `/discussions/:id` | Discussion detail |
+| `/submissions` | Submissions tracker |
+| `/chat` | Chat |
+| `/settings` | User settings |
 
-## Database Schema
+**Faculty (faculty, dept_admin, management, super_admin):**
 
-### Core Tables
-- `users` - User accounts
-- `profiles` - User profiles and settings
-- `platform_accounts` - Connected platform accounts
-- `problem_stats` - Individual problem solutions
-- `contest_stats` - Contest participation records
-- `activity_logs` - User activity timeline
-- `analytics` - Computed analytics data
-- `portfolio_data` - Generated portfolio content
+| Route | Page |
+|---|---|
+| `/faculty` | Faculty dashboard |
+| `/faculty/students` | Manage students |
+| `/my-college` | College overview |
 
-### Relationships
-- User 1:1 Profile
-- User 1:N PlatformAccounts
-- PlatformAccount 1:N ProblemStats
-- PlatformAccount 1:N ContestStats
-- User 1:N ActivityLogs
-- User 1:1 Analytics
+**Management (dept_admin, management, super_admin):**
 
-## Scalability Considerations
+| Route | Page |
+|---|---|
+| `/management` | Management dashboard |
+| `/gap-analysis` | Skill gap analysis |
+| `/chatbot` | RAG management chatbot |
 
-### Horizontal Scaling
-- Stateless API servers (scale with load balancer)
-- Multiple Celery workers (scale based on queue depth)
-- Read replicas for PostgreSQL
-- Redis cluster for distributed caching
+**Super Admin only:**
 
-### Caching Strategy
-- User analytics cached in Redis (TTL: 1 hour)
-- Platform data cached after sync
-- Portfolio pages cached (TTL: 24 hours)
-- Cache invalidation on data updates
+| Route | Page |
+|---|---|
+| `/admin` | Super admin dashboard |
+| `/admin/colleges` | Manage colleges |
+| `/admin/users` | Manage users |
+| `/admin/faculty` | Manage faculty |
 
-### Queue Management
-- Separate queues for different task types
-- Priority queue for user-initiated syncs
-- Rate limiting for platform API calls
-- Retry logic with exponential backoff
+**Public:**
+
+| Route | Page |
+|---|---|
+| `/` | Landing page |
+| `/portfolio/:slug` | Public portfolio |
+
+---
+
+## Backend
+
+### API Gateway (`gateway/main.py`)
+
+Single FastAPI application (v3.0.0). All 16 routers are registered here with explicit prefixes and tags. Middleware is applied in this order (outermost first):
+
+1. **CORS** — allows `localhost:3000` and `localhost:5173`; exposes `X-Request-ID`
+2. **SecurityHeadersMiddleware** — sets `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, etc.
+3. **RequestLoggingMiddleware** — structured JSON request/response logging
+4. **RequestIDMiddleware** — generates and attaches `X-Request-ID` to every request
+
+Optional Prometheus metrics exposed at `/metrics` when `settings.enable_metrics = true`.
+
+### Service Layer (`backend/services/`)
+
+17 service packages covering all business logic:
+
+| Package | Responsibility |
+|---|---|
+| `auth` | JWT generation/validation, bcrypt password hashing |
+| `user` | Profile CRUD, preferences |
+| `platform` | Connector registry, platform adapter pattern |
+| `analytics` | Streak calculation, topic/difficulty aggregation, heatmap |
+| `portfolio` | Public portfolio generation, slug management, view tracking |
+| `mentoring` | Mentor assignment, feedback, coding goals |
+| `management` | Batch/department analytics, inactive student detection |
+| `admin` | College/user CRUD, system-wide stats |
+| `dashboard` | Student dashboard aggregation |
+| `faculty` | Faculty-specific student views |
+| `college` | College-level data access |
+| `chat` | Chat message persistence and retrieval |
+| `suggestions` | Rule-based recommender (fallback) |
+| `intelligence` | 5 AI engines (see below) |
+| `transformer` | Transformer architecture implemented from scratch |
+| `recommender` | DL recommender model definition |
+| `training` | Training pipeline, data loaders, loss functions |
+| `inference` | `predict.py` — singleton engine loader (~70 ms inference) |
+
+### Intelligence Service Engines
+
+The `intelligence` package contains five engines:
+
+| Engine | Purpose |
+|---|---|
+| `StudentIntelligenceEngine` | Unified employability score from coding + GitHub + academic data |
+| `GitHubAnalyzer` | Repository analysis, contribution patterns, language breakdown |
+| `PlacementMatchingEngine` | Matches student profiles against job descriptions |
+| `GapAnalysisEngine` | Skill heatmaps, curriculum vs. industry gaps, department comparisons |
+| `RAGChatbot` | Retrieval-augmented generation over student/placement data |
+
+---
+
+## Deep Learning Recommendation System
+
+### Model Architecture
+
+A self-implemented Transformer encoder trained from scratch on competitive programming data:
+
+- **Architecture:** Transformer encoder with multi-head attention, positional encoding
+- **Parameters:** 1.6 million
+- **Weights:** 7.4 MB (`checkpoints/dl_recommender/`)
+- **Problem bank:** 3,433 cached LeetCode problem embeddings
+- **Training data:** 12,000 synthetic interactions
+- **Inference latency:** ~70 ms
+- **Fallback rate:** < 5%
+
+### Recommendation Request Flow
+
+```
+GET /api/suggestions?use_dl=true&strategy=balanced&n=10
+    │
+    ├─ Load DL engine singleton (inference/predict.py)
+    ├─ Build UserProfile from DB (solved problems, topics, difficulty spread)
+    ├─ Filter candidate problems (exclude solved, match difficulty/topic)
+    ├─ Score candidates with Transformer (~70 ms)
+    ├─ Apply exploration strategy (balanced / exploit / explore)
+    └─ Return { recommendations, source: "dl" }
+    │
+    └─ On any failure → SuggestionService (rule-based)
+                      → Return { recommendations, source: "rule_based" }
+```
+
+### Online Learning Flow
+
+```
+POST /api/suggestions/feedback { problem_id, solved, helpful }
+    │
+    ├─ Persist to SuggestionFeedback table
+    ├─ Build interaction sample
+    ├─ One gradient step (OnlineLearner)
+    ├─ Update model weights in memory
+    └─ Next recommendation uses updated weights
+```
+
+---
+
+## Database
+
+### Migration History (12 migrations)
+
+| # | Migration | Key Changes |
+|---|---|---|
+| 001 | Initial schema | users, profiles, platform_accounts, problem_stats, analytics |
+| 002 | Submissions table | Per-problem submission records |
+| 003 | Profile stats | Stats columns on profile |
+| 004 | Mentoring system | mentor_assignments, mentor_feedback, coding_goals |
+| 005 | Super admin | `super_admin` role, system admin flags |
+| 006 | Peer discussions + submissions | discussions, discussion_replies, submissions |
+| 007 | Platform account profile stats | Stats columns on platform_accounts |
+| 008 | Suggestion feedback | suggestion_feedback table for online learning |
+| 009 | Chat messages | chat_messages table |
+| 010 | Faculty schema improvements | phone, employee_id, joining_date, specialization, is_first_login; college contact fields; mentor audit trail + unique constraint |
+| 011 | Intelligence tables | intelligence_profiles, github_analyses, placement_matches |
+| 012 | Resume and profile intelligence | resume_data, extended intelligence profile fields |
+
+### Core Table Relationships
+
+```
+users ──1:1──► profiles
+users ──1:N──► platform_accounts ──1:N──► problem_stats
+users ──1:N──► platform_accounts ──1:N──► contest_stats
+users ──1:1──► analytics
+users ──1:N──► mentor_assignments (as mentor or mentee)
+users ──1:N──► suggestion_feedback
+users ──1:1──► intelligence_profiles
+colleges ──1:N──► users
+colleges ──1:N──► departments
+```
+
+---
+
+## Background Workers (Celery)
+
+- **Broker:** RabbitMQ
+- **Result backend:** Redis
+- **Task types:**
+  - Platform sync (triggered on connect or manual sync request)
+  - Analytics recalculation (triggered after sync)
+  - Scheduled daily sync (Celery Beat)
+  - Intelligence profile refresh
+
+---
 
 ## Security
 
-### Authentication
-- JWT tokens with expiration
-- Secure password hashing (bcrypt)
-- OAuth 2.0 support
-- Token refresh mechanism
+| Layer | Implementation |
+|---|---|
+| Authentication | JWT Bearer tokens, bcrypt password hashing |
+| Authorization | Role-based access control (5 roles): student, faculty, dept_admin, management, super_admin |
+| Input validation | Pydantic models on all request bodies |
+| SQL injection | SQLAlchemy ORM — no raw queries |
+| Headers | SecurityHeadersMiddleware on every response |
+| CORS | Explicit origin allowlist |
+| Request tracing | `X-Request-ID` on every request/response |
+| Data isolation | College-scoped queries; students only see own data |
 
-### Data Protection
-- Encrypted credentials storage
-- SQL injection prevention (SQLAlchemy ORM)
-- Input validation (Pydantic)
-- CORS configuration
-- Rate limiting
+---
 
-### API Security
-- Authentication required for protected endpoints
-- User-specific data isolation
-- Public portfolio opt-in only
-- Secure headers
+## Observability
 
-## Monitoring & Observability
+| Concern | Implementation |
+|---|---|
+| Health check | `GET /health` → `{"status": "healthy", "version": "3.0.0"}` |
+| Structured logging | JSON logs via `shared/logging_config.py` |
+| Request logging | Every request/response logged with request ID |
+| Metrics | Optional Prometheus endpoint at `/metrics` |
+| API docs | Swagger UI at `/docs`, ReDoc at `/redoc` |
 
-### Health Checks
-- `/health` endpoint for service status
-- Database connectivity check
-- Redis connectivity check
-- RabbitMQ connectivity check
+---
 
-### Logging
-- Structured logging (JSON format)
-- Request/response logging
-- Error tracking
-- Worker task logging
+## Scalability Notes
 
-### Metrics
-- API response times
-- Task queue depth
-- Sync success/failure rates
-- Database query performance
-- Cache hit rates
-
-## Extensibility
-
-### Adding New Connectors
-1. Create new connector class extending `BaseConnector`
-2. Implement required methods:
-   - `authenticate()`
-   - `fetch_profile()`
-   - `fetch_problem_stats()`
-   - `fetch_contest_stats()`
-   - `fetch_activity()`
-3. Register in `ConnectorRegistry`
-4. Deploy and test
-
-### Adding New Services
-1. Create service directory under `backend/services/`
-2. Implement service logic
-3. Create API routes in `gateway/routes/`
-4. Add to gateway router
-5. Update documentation
-
-## Technology Stack
-
-### Backend
-- FastAPI - Web framework
-- SQLAlchemy - ORM
-- Alembic - Database migrations
-- Celery - Task queue
-- Redis - Caching
-- RabbitMQ - Message broker
-- PostgreSQL - Primary database
-
-### Frontend
-- React 18 - UI framework
-- TypeScript - Type safety
-- Recharts - Data visualization
-- Axios - HTTP client
-- React Router - Navigation
-
-### Infrastructure
-- Docker - Containerization
-- Docker Compose - Local development
-- Kubernetes - Production orchestration
-- Nginx - Reverse proxy (optional)
+- **API servers** are stateless — scale horizontally behind a load balancer
+- **Celery workers** scale independently based on queue depth
+- **DL engine** is loaded once per process (singleton); horizontal scale adds more singleton instances
+- **Redis** used for caching analytics and portfolio data
+- **PostgreSQL** supports read replicas for analytics-heavy queries
+- **College-scoped data** enables future database sharding by tenant

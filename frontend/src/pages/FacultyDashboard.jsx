@@ -6,6 +6,7 @@ import KPICard from '../components/ui/KPICard'
 import ScoreboardTable from '../components/ui/ScoreboardTable'
 import SkillRadar from '../components/ui/SkillRadar'
 import { suggestionsApi } from '../services/suggestionsApi'
+import { usePageTitle } from '../hooks/usePageTitle'
 import {
   Users, TrendingUp, AlertCircle, MessageSquare, Target,
   Flame, Search, Send, Eye, Award, ChevronRight, X, Brain
@@ -19,6 +20,7 @@ import { cn } from '../utils/cn'
 
 export default function FacultyDashboard() {
   const qc = useQueryClient()
+  usePageTitle('Faculty Dashboard')
   const [search, setSearch] = useState('')
   const [selectedStudent, setSelectedStudent] = useState(null)
   const [showFeedback, setShowFeedback] = useState(false)
@@ -81,8 +83,8 @@ export default function FacultyDashboard() {
     <div className="space-y-6 animate-fade-in">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold">Faculty Dashboard</h1>
-        <p className="text-muted-foreground text-sm mt-1">Monitor and mentor your assigned students</p>
+        <h1 className="page-title">Faculty Dashboard</h1>
+        <p className="page-description">Monitor and mentor your assigned students</p>
       </div>
 
       {/* KPIs */}

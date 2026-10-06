@@ -1,273 +1,202 @@
-# Developer Analytics Platform
+# TechFootPrint — Institutional Intelligence Platform
 
-A production-ready, scalable platform for aggregating coding statistics from multiple competitive programming platforms. Track your progress, showcase your skills, and maintain your developer portfolio all in one place.
+An AI-powered multi-tenant SaaS platform for engineering colleges. TechFootPrint transforms students' competitive programming, GitHub, and academic activity into employability intelligence — surfacing placement readiness scores, curriculum gap analysis, and management-level decision analytics across four user roles.
+
+---
 
 ## ✨ Features
 
-- 🔗 **Multi-Platform Integration** - Connect LeetCode, Codeforces, CodeChef, HackerRank, GeeksforGeeks, GitHub, and more
-- 📊 **Comprehensive Analytics** - Track problems solved, difficulty distribution, coding streaks
-- 🎯 **Smart Sync** - Automatic background synchronization of your coding activity
-- 📈 **Visual Insights** - Interactive charts and activity heatmaps
-- 🌐 **Public Portfolio** - Shareable developer profile with all your achievements
-- 🔐 **Secure Authentication** - JWT-based auth with OAuth support
-- ⚡ **High Performance** - Redis caching and async task processing
-- 🚀 **Production Ready** - Kubernetes-ready microservice architecture
+### For Students
+- 🔗 **Multi-Platform Tracking** — Connect LeetCode, Codeforces, CodeChef, HackerRank, GeeksforGeeks, and GitHub
+- 🤖 **AI-Powered Suggestions** — Transformer-based deep learning recommender (1.6M parameters) with rule-based fallback
+- 📊 **Analytics Dashboard** — Problems solved, difficulty distribution, coding streaks, topic breakdown, activity heatmap
+- 🧠 **Intelligence Profile** — Unified employability score combining coding activity, GitHub analysis, and academic metrics
+- 🎯 **Placement Matcher** — Match against job descriptions with skill-gap breakdown
+- 🌐 **Public Portfolio** — Shareable developer profile at `/portfolio/:slug`
+- 💬 **Peer Discussions** — Community Q&A and code discussions
+- 🗃️ **Submissions Tracker** — Per-problem submission history with code and runtime
+- 💡 **GitHub Intelligence** — Repository analysis, contribution patterns, language breakdown
 
-## 🏗️ Architecture
+### For Faculty
+- 👥 **Student Management** — View and manage assigned students' progress
+- 📋 **Mentoring System** — Assign mentors, write feedback, set coding goals
+- 🏫 **College Overview** — Department-level activity summary
 
-### Tech Stack
+### For Management / Department Admins
+- 📈 **Management Dashboard** — College-wide analytics, batch comparisons, inactive student alerts
+- 🔍 **Gap Analysis** — Skill heatmaps, curriculum vs. industry gap, department comparisons, employability trends
+- 🤖 **RAG Chatbot** — Natural language queries over student and placement data
+- 📊 **Placement Readiness** — Batch-level placement readiness scores
 
-- **Backend**: FastAPI (Python 3.11+)
-- **Frontend**: React 18 + TypeScript
-- **Database**: PostgreSQL 15
-- **Cache**: Redis 7
-- **Task Queue**: Celery + RabbitMQ
-- **Containerization**: Docker + Docker Compose
-- **Orchestration**: Kubernetes
-- **Authentication**: JWT + OAuth 2.0
+### For Super Admins
+- 🏛️ **College Management** — Create and manage institutions with subscription tiers
+- 👤 **User Management** — Create users across all roles (student, faculty, dept_admin, management)
+- 📊 **System-Wide Stats** — Platform-wide usage metrics
 
-### Microservices
+> **Note:** Self-registration is disabled. All user accounts are created by super admins or faculty.
 
-1. **API Gateway** - Request routing and middleware
-2. **Auth Service** - User authentication and authorization
-3. **User Service** - Profile and preferences management
-4. **Connector Service** - Platform integration framework
-5. **Analytics Service** - Statistics computation and aggregation
-6. **Portfolio Service** - Public profile generation
-7. **Background Workers** - Async data synchronization
+---
+
+## 🏗️ Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 18 + Vite (JSX), Zustand, TanStack Query v5, React Router v6, Recharts |
+| Backend | FastAPI 3.0, Python 3.11+, SQLAlchemy ORM |
+| Database | PostgreSQL 15 |
+| Cache / Queue | Redis 7 + RabbitMQ (Celery workers) |
+| AI / ML | PyTorch — custom Transformer (1.6M params, 7.4 MB) |
+| Containerization | Docker + Docker Compose |
+| CI/CD | GitHub Actions |
+
+---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 
-- Docker Desktop (with 8GB+ RAM)
-- Docker Compose
-- Ports 3000, 8000, 5432, 6379, 5672 available
+- Docker Desktop (8 GB+ RAM)
+- Ports 3000, 8000, 5432, 6379, 5672 free
 
-### Installation
+### Run with Docker Compose
 
 ```bash
-# Clone the repository
 git clone <repository-url>
-cd developer-analytics-platform
+cd TechFootPrint
 
-# Copy environment configuration
 cp backend/.env.example backend/.env
+# Edit backend/.env with your secrets
 
-# Start all services
 docker-compose up -d
-
-# Run database migrations
 docker-compose exec backend alembic upgrade head
 ```
 
-### Access the Application
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:5173 |
+| Backend API | http://localhost:8000 |
+| Interactive API Docs | http://localhost:8000/docs |
+| RabbitMQ Management | http://localhost:15672 |
 
-- **Frontend**: http://localhost:3000
-- **Backend API**: http://localhost:8000
-- **API Documentation**: http://localhost:8000/docs
-- **RabbitMQ Management**: http://localhost:15672
-
-### Using Make Commands
-
-```bash
-make up        # Start all services
-make down      # Stop all services
-make logs      # View logs
-make migrate   # Run migrations
-make clean     # Clean up everything
-```
-
-## 📖 Documentation
-
-- **[Quick Start Guide](QUICKSTART.md)** - Get running in 5 minutes
-- **[Architecture Overview](ARCHITECTURE.md)** - System design and components
-- **[API Documentation](API_DOCUMENTATION.md)** - Complete API reference
-- **[Deployment Guide](DEPLOYMENT.md)** - Production deployment instructions
-- **[Project Structure](PROJECT_STRUCTURE.md)** - Codebase organization
-
-## 🔌 Supported Platforms
-
-### Currently Implemented
-- ✅ **LeetCode** - GraphQL API integration
-- ✅ **Codeforces** - REST API integration
-- ✅ **GitHub** - REST API integration
-
-### Easy to Add
-The connector framework makes it simple to add new platforms:
-
-```python
-class NewPlatformConnector(BaseConnector):
-    async def fetch_profile(self) -> ProfileData:
-        # Implement platform-specific logic
-        pass
-    
-    async def fetch_problem_stats(self) -> List[ProblemData]:
-        # Fetch solved problems
-        pass
-```
-
-Register and you're done!
-
-## 📊 Features in Detail
-
-### Analytics Dashboard
-- Total problems solved across all platforms
-- Difficulty distribution (Easy/Medium/Hard)
-- Current and longest coding streaks
-- Topic-wise problem breakdown
-- Platform-wise statistics
-- Activity heatmap (365 days)
-
-### Public Portfolio
-- Customizable developer profile
-- Aggregated statistics from all platforms
-- Social links (GitHub, LinkedIn, Website)
-- Shareable public URL
-- View tracking
-
-### Background Sync
-- Automatic daily synchronization
-- Manual sync on-demand
-- Retry logic with exponential backoff
-- Rate limiting for API calls
-- Real-time progress tracking
-
-## 🏗️ Project Structure
-
-```
-developer-analytics-platform/
-├── backend/                    # Backend services
-│   ├── gateway/               # API Gateway (FastAPI)
-│   ├── services/              # Business logic
-│   │   ├── auth/             # Authentication
-│   │   ├── connector/        # Platform integrations
-│   │   └── analytics/        # Analytics engine
-│   ├── shared/               # Common utilities
-│   ├── workers/              # Celery workers
-│   └── alembic/              # Database migrations
-├── frontend/                  # React frontend
-│   └── src/
-│       ├── pages/            # Page components
-│       ├── context/          # State management
-│       └── App.tsx           # Main application
-├── k8s/                      # Kubernetes manifests
-├── docker-compose.yml        # Local development
-└── docs/                     # Documentation
-```
-
-## 🔐 Security
-
-- JWT token-based authentication
-- Bcrypt password hashing
-- SQL injection prevention (SQLAlchemy ORM)
-- Input validation (Pydantic)
-- CORS configuration
-- Rate limiting
-- Secure credential storage
-
-## 📈 Scalability
-
-### Horizontal Scaling
-- Stateless API servers (scale with load balancer)
-- Multiple Celery workers (scale based on queue depth)
-- PostgreSQL read replicas
-- Redis cluster for distributed caching
-
-### Performance Optimization
-- Redis caching (1-hour TTL for analytics)
-- Database query optimization with indexes
-- Async I/O for external API calls
-- Connection pooling
-- Background task processing
-
-## 🧪 Testing
+### Local Development (no Docker)
 
 ```bash
-# Run backend tests
-docker-compose exec backend pytest
-
-# Run frontend tests
-docker-compose exec frontend npm test
-
-# Run integration tests
-docker-compose exec backend pytest tests/integration/
-```
-
-## 🚢 Deployment
-
-### Docker Compose (Development)
-```bash
-docker-compose up -d
-```
-
-### Kubernetes (Production)
-```bash
-# Create namespace
-kubectl apply -f k8s/namespace.yaml
-
-# Deploy services
-kubectl apply -f k8s/
-
-# Scale as needed
-kubectl scale deployment backend --replicas=5 -n devanalytics
-```
-
-See [DEPLOYMENT.md](DEPLOYMENT.md) for detailed instructions.
-
-## 🛠️ Development
-
-### Backend Development
-```bash
+# Backend
 cd backend
 python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+venv\Scripts\activate          # Windows
 pip install -r requirements.txt
-uvicorn gateway.main:app --reload
-```
+uvicorn gateway.main:app --reload --port 8000
 
-### Frontend Development
-```bash
+# Frontend (separate terminal)
 cd frontend
 npm install
-npm start
+npm run dev
 ```
 
-### Adding a New Connector
-1. Create `backend/services/connector/platform_name.py`
-2. Extend `BaseConnector` class
-3. Implement required methods
-4. Register in `ConnectorRegistry`
-5. Test and deploy
+### Create the first super admin
 
-## 🤝 Contributing
-
-Contributions are welcome! Please:
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests
-5. Submit a pull request
-
-## 📝 License
-
-This project is licensed under the MIT License.
-
-## 🙏 Acknowledgments
-
-- FastAPI for the excellent web framework
-- React team for the UI library
-- Celery for distributed task processing
-- All the competitive programming platforms for their APIs
-
-## 📞 Support
-
-- 📧 Email: support@devanalytics.com
-- 💬 Discord: [Join our community]
-- 🐛 Issues: [GitHub Issues]
-- 📖 Docs: [Full Documentation]
+```bash
+cd backend
+python create_super_admin.py
+```
 
 ---
 
-Built with ❤️ for developers, by developers.
+## 📁 Project Structure
+
+```
+TechFootPrint/
+├── backend/
+│   ├── gateway/
+│   │   ├── main.py              # FastAPI app factory, middleware, router registration
+│   │   └── routes/              # 16 route modules
+│   ├── services/                # Business logic (17 packages)
+│   │   ├── auth/
+│   │   ├── user/
+│   │   ├── platform/
+│   │   ├── analytics/
+│   │   ├── portfolio/
+│   │   ├── mentoring/
+│   │   ├── management/
+│   │   ├── suggestions/         # Rule-based recommender
+│   │   ├── intelligence/        # StudentIntelligenceEngine, GitHubAnalyzer,
+│   │   │                        # PlacementMatchingEngine, GapAnalysisEngine, RAGChatbot
+│   │   ├── transformer/         # Transformer architecture (from scratch)
+│   │   ├── recommender/         # DL recommender model
+│   │   ├── training/            # Training pipeline
+│   │   └── inference/           # predict.py — singleton engine loader
+│   ├── checkpoints/
+│   │   └── dl_recommender/      # Trained weights (7.4 MB, 1.6M params)
+│   ├── alembic/versions/        # 12 database migrations
+│   ├── shared/                  # Config, models, middleware, logging
+│   └── workers/                 # Celery task definitions
+├── frontend/
+│   └── src/
+│       ├── pages/               # 27 page components
+│       ├── components/          # Shared UI components
+│       ├── services/            # API client modules
+│       ├── stores/              # Zustand stores (auth, theme)
+│       ├── hooks/               # Custom React hooks
+│       └── layouts/             # DashboardLayout, AuthLayout
+├── .github/workflows/ci-cd.yml
+└── docker-compose.yml
+```
+
+---
+
+## 👤 User Roles & Access
+
+| Role | Home Route | Capabilities |
+|---|---|---|
+| `student` | `/dashboard` | Platforms, analytics, suggestions, intelligence, discussions, portfolio |
+| `faculty` | `/faculty` | Student management, mentoring, my-college view |
+| `dept_admin` | `/management` | All faculty + management features |
+| `management` | `/management` | Gap analysis, chatbot, placement readiness, batch analytics |
+| `super_admin` | `/admin` | All features + college/user creation, system-wide stats |
+
+---
+
+## 📖 Documentation
+
+| Document | Description |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | System design, service map, data flow, database schema |
+| [API_DOCUMENTATION.md](API_DOCUMENTATION.md) | Full REST API reference for all 16 route groups |
+| [backend/DL_RECOMMENDER_GUIDE.md](backend/DL_RECOMMENDER_GUIDE.md) | Deep learning recommendation system — technical guide |
+| [backend/QUICKSTART_DL.md](backend/QUICKSTART_DL.md) | 5-minute DL system quick start |
+| [backend/INTEGRATION_GUIDE.md](backend/INTEGRATION_GUIDE.md) | API integration guide for the suggestions system |
+| [SYSTEM_INTEGRATION_COMPLETE.md](SYSTEM_INTEGRATION_COMPLETE.md) | DL integration status and endpoint reference |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Production deployment instructions |
+
+---
+
+## 🔌 Supported Platforms
+
+| Platform | Data Collected |
+|---|---|
+| LeetCode | Problems solved, difficulty breakdown, contest history, recent submissions |
+| Codeforces | Rating, problem submissions, contest participation |
+| CodeChef | Rating, solved problems, contest history |
+| HackerRank | Domain scores, recent challenges, contest participation |
+| GeeksforGeeks | Problem count by difficulty, basic activity |
+| GitHub | Repositories, contribution graph, language stats, activity patterns |
+
+---
+
+## 🔐 Security
+
+- JWT token authentication (Bearer)
+- Bcrypt password hashing
+- Role-based access control (RBAC) with 5 roles
+- SQLAlchemy ORM — SQL injection prevention
+- Pydantic input validation
+- CORS configuration (localhost:3000, localhost:5173)
+- Security headers middleware (`X-Content-Type-Options`, `X-Frame-Options`, etc.)
+- Request ID tracing (`X-Request-ID` header)
+
+---
+
+## 📝 License
+
+MIT License

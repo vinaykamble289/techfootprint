@@ -2,13 +2,88 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { platformApi } from '../services/platformApi'
-import { Card, CardContent } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
-import { FileCode, Calendar, Tag, Eye } from 'lucide-react'
+import PageHeader from '../components/ui/PageHeader'
+import EmptyState from '../components/ui/EmptyState'
+import { usePageTitle } from '../hooks/usePageTitle'
+import { FileCode, Calendar, Tag, Eye, Link as LinkIcon } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { cn } from '../utils/cn'
 
+/* ─── Difficulty badge ──────────────────────────────────── */
+const DIFF_MAP = {
+  easy:   'diff-easy',
+  medium: 'diff-medium',
+  hard:   'diff-hard',
+}
+
+function DiffBadge({ difficulty }) {
+  const key = difficulty?.toLowerCase()
+  return (
+    <span className={cn(
+      'text-[10px] font-semibold px-1.5 py-0.5 rounded-full capitalize',
+      DIFF_MAP[key] ?? 'bg-secondary text-secondary-foreground',
+    )}>
+      {difficulty ?? '—'}
+    </span>
+  )
+}
+
+/* ─── Problem row ────────────────────────────────────────── */
+function ProblemRow({ problem, onView }) {
+  const date = problem.solved_at
+    ? new Date(problem.solved_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+    : null
+
+  return (
+    <div className="flex items-start justify-between px-5 py-4 hover:bg-secondary/30 transition-colors gap-4">
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap mb-1.5">
+          <p className="text-sm font-semibold truncate">{problem.problem_title}</p>
+          <DiffBadge difficulty={problem.difficulty} />
+          <span className="text-xs text-muted-foreground capitalize">{problem.platform?.platform_name}</span>
+        </div>
+
+        <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
+          {date && (
+            <span className="flex items-center gap-1">
+              <Calendar className="h-3 w-3 shrink-0" aria-hidden />
+              {date}
+            </span>
+          )}
+          {problem.submission_count > 1 && (
+            <span>{problem.submission_count} attempts</span>
+          )}
+          {problem.topics?.length > 0 && (
+            <span className="flex items-center gap-1.5">
+              <Tag className="h-3 w-3 shrink-0" aria-hidden />
+              <span className="truncate max-w-[200px]">
+                {problem.topics.slice(0, 4).join(', ')}
+                {problem.topics.length > 4 && ` +${problem.topics.length - 4}`}
+              </span>
+            </span>
+          )}
+        </div>
+      </div>
+
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        onClick={() => onView(problem)}
+        aria-label={`View submissions for ${problem.problem_title}`}
+        title="View submissions"
+      >
+        <Eye className="h-3.5 w-3.5" aria-hidden />
+      </Button>
+    </div>
+  )
+}
+
+/* ─── Main page ──────────────────────────────────────────── */
 export default function Problems() {
   const navigate = useNavigate()
   const [selectedPlatform, setSelectedPlatform] = useState('all')
+  usePageTitle('Problems')
 
   const { data: connectedPlatforms } = useQuery({
     queryKey: ['platforms'],
@@ -18,154 +93,103 @@ export default function Problems() {
   const { data: allProblems, isLoading } = useQuery({
     queryKey: ['all-problems', connectedPlatforms],
     queryFn: async () => {
-      if (!connectedPlatforms || connectedPlatforms.length === 0) return []
-      
-      const problemsPromises = connectedPlatforms.map(async (platform) => {
-        try {
-          const problems = await platformApi.getPlatformProblems(platform.id)
-          return problems.map(p => ({ ...p, platform }))
-        } catch (error) {
-          console.error(`Failed to fetch problems for ${platform.platform_name}:`, error)
-          return []
-        }
-      })
-      
-      const problemsArrays = await Promise.all(problemsPromises)
-      return problemsArrays.flat()
+      if (!connectedPlatforms?.length) return []
+      const arrays = await Promise.all(
+        connectedPlatforms.map(async (platform) => {
+          try {
+            const problems = await platformApi.getPlatformProblems(platform.id)
+            return problems.map((p) => ({ ...p, platform }))
+          } catch {
+            return []
+          }
+        })
+      )
+      return arrays.flat()
     },
-    enabled: !!connectedPlatforms && connectedPlatforms.length > 0,
+    enabled: !!connectedPlatforms?.length,
   })
 
-  const filteredProblems = allProblems?.filter(problem => 
-    selectedPlatform === 'all' || problem.platform.platform_name === selectedPlatform
-  ) || []
+  const filtered = (allProblems ?? []).filter(
+    (p) => selectedPlatform === 'all' || p.platform?.platform_name === selectedPlatform
+  )
 
-  const getDifficultyColor = (difficulty) => {
-    switch (difficulty?.toLowerCase()) {
-      case 'easy':
-        return 'bg-green-100 text-green-800'
-      case 'medium':
-        return 'bg-yellow-100 text-yellow-800'
-      case 'hard':
-        return 'bg-red-100 text-red-800'
-      default:
-        return 'bg-gray-100 text-gray-800'
-    }
-  }
-
-  const formatDate = (dateString) => {
-    if (!dateString) return 'N/A'
-    return new Date(dateString).toLocaleDateString()
-  }
+  const handleView = (problem) =>
+    navigate(`/problems/${problem.platform.id}/${problem.id}`)
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Problems</h1>
-          <p className="text-muted-foreground">
-            View all problems you've solved across platforms
-          </p>
-        </div>
-      </div>
+    <div className="space-y-5 animate-fade-in">
+      <PageHeader
+        title="Problems"
+        description="All problems you've solved across connected platforms"
+      />
 
-      <div className="flex gap-2 flex-wrap">
-        <Button
-          variant={selectedPlatform === 'all' ? 'default' : 'outline'}
-          size="sm"
-          onClick={() => setSelectedPlatform('all')}
-        >
-          All Platforms
-        </Button>
-        {connectedPlatforms?.map((platform) => (
-          <Button
-            key={platform.id}
-            variant={selectedPlatform === platform.platform_name ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => setSelectedPlatform(platform.platform_name)}
-          >
-            {platform.platform_name}
-          </Button>
-        ))}
-      </div>
-
-      {isLoading ? (
-        <div className="grid gap-4">
-          {[...Array(5)].map((_, i) => (
-            <div key={i} className="h-32 bg-muted animate-pulse rounded-lg" />
-          ))}
-        </div>
-      ) : filteredProblems.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <FileCode className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-            <p className="text-muted-foreground">No problems found</p>
-            <p className="text-sm text-muted-foreground mt-1">
-              Connect platforms and sync to see your solved problems
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-4">
-          {filteredProblems.map((problem) => (
-            <Card key={`${problem.platform.id}-${problem.id}`} className="hover:shadow-md transition-shadow">
-              <CardContent className="p-6">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <h3 className="text-lg font-semibold">{problem.problem_title}</h3>
-                      <span className={`px-2 py-1 rounded text-xs font-medium ${getDifficultyColor(problem.difficulty)}`}>
-                        {problem.difficulty}
-                      </span>
-                    </div>
-                    
-                    <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
-                      <div className="flex items-center gap-1">
-                        <FileCode className="h-4 w-4" />
-                        <span className="capitalize">{problem.platform.platform_name}</span>
-                      </div>
-                      {problem.solved_at && (
-                        <div className="flex items-center gap-1">
-                          <Calendar className="h-4 w-4" />
-                          <span>{formatDate(problem.solved_at)}</span>
-                        </div>
-                      )}
-                      {problem.submission_count > 1 && (
-                        <span>{problem.submission_count} submissions</span>
-                      )}
-                    </div>
-
-                    {problem.topics && problem.topics.length > 0 && (
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <Tag className="h-4 w-4 text-muted-foreground" />
-                        {problem.topics.slice(0, 5).map((topic, idx) => (
-                          <span key={idx} className="px-2 py-1 rounded text-xs bg-muted text-muted-foreground">
-                            {topic}
-                          </span>
-                        ))}
-                        {problem.topics.length > 5 && (
-                          <span className="text-xs text-muted-foreground">
-                            +{problem.topics.length - 5} more
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => navigate(`/problems/${problem.platform.id}/${problem.id}`)}
-                  >
-                    <Eye className="h-4 w-4 mr-2" />
-                    View Submissions
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+      {/* Platform filter strip */}
+      {connectedPlatforms?.length > 0 && (
+        <div className="flex gap-2 flex-wrap" role="group" aria-label="Filter by platform">
+          {['all', ...(connectedPlatforms?.map((p) => p.platform_name) ?? [])].map((name) => (
+            <Button
+              key={name}
+              variant={selectedPlatform === name ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setSelectedPlatform(name)}
+              className="capitalize"
+            >
+              {name === 'all' ? 'All Platforms' : name}
+            </Button>
           ))}
         </div>
       )}
+
+      {/* List */}
+      <div className="bi-section">
+        {isLoading ? (
+          <div className="divide-y divide-border">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="px-5 py-4 space-y-2">
+                <div className="h-4 skeleton rounded w-1/2" />
+                <div className="h-3 skeleton rounded w-1/3" />
+              </div>
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            icon={FileCode}
+            title={selectedPlatform === 'all' ? 'No problems yet' : `No problems from ${selectedPlatform}`}
+            message={
+              !connectedPlatforms?.length
+                ? 'Connect a coding platform and sync to see your solved problems here.'
+                : 'Sync your platforms to pull in the latest solved problems.'
+            }
+            action={
+              !connectedPlatforms?.length && (
+                <Link to="/platforms">
+                  <Button size="sm">
+                    <LinkIcon className="h-3.5 w-3.5" aria-hidden />
+                    Connect Platform
+                  </Button>
+                </Link>
+              )
+            }
+          />
+        ) : (
+          <>
+            <div className="bi-section-header">
+              <p className="bi-section-title">
+                {filtered.length} problem{filtered.length !== 1 ? 's' : ''}
+              </p>
+            </div>
+            <div className="divide-y divide-border">
+              {filtered.map((problem) => (
+                <ProblemRow
+                  key={`${problem.platform?.id}-${problem.id}`}
+                  problem={problem}
+                  onView={handleView}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
     </div>
   )
 }

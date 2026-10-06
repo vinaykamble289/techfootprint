@@ -1,4 +1,7 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: devanalytics
+  name: techfootprint
+  labels:
+    app.kubernetes.io/name: techfootprint
+    app.kubernetes.io/part-of: intelligence-platform

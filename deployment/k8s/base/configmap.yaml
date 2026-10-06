@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: techfootprint-config
+  namespace: techfootprint
+data:
+  # Application configuration
+  ENVIRONMENT: "production"
+  LOG_LEVEL: "INFO"
+  
+  # Database configuration
+  POSTGRES_DB: "techfootprint"
+  POSTGRES_HOST: "postgres-service"
+  POSTGRES_PORT: "5432"
+  
+  # Redis configuration
+  REDIS_HOST: "redis-service"
+  REDIS_PORT: "6379"
+  REDIS_DB: "0"
+  
+  # ML Model configuration
+  MODEL_PATH: "/app/checkpoints"
+  BATCH_SIZE: "100"
+  MAX_SEQUENCE_LENGTH: "64"
+  
+  # API configuration
+  API_V1_PREFIX: "/api/v1"
+  CORS_ORIGINS: "*"
+  
+  # Celery configuration
+  CELERY_BROKER_URL: "redis://redis-service:6379/1"
+  CELERY_RESULT_BACKEND: "redis://redis-service:6379/2"

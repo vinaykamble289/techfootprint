@@ -290,6 +290,7 @@ class SimpleTokenizer:
     """
 
     def __init__(self, vocab_size: int = 8192):
+        print(f"Initializing SimpleTokenizer with vocab_size={vocab_size}")
         self.vocab_size = vocab_size
         self.token2id: Dict[str, int] = {}
         self.id2token: Dict[int, str] = {}
